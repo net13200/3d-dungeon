@@ -200,6 +200,7 @@ const LIGHT = `
   reflectedLight.indirectDiffuse *= 1.0 - 0.5 * foot;
   float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0);
   if (gKind == 4.0) totalEmissiveRadiance += (diffuseColor.rgb * 0.5 + vec3(0.12, 0.09, 0.2)) * rim * 0.75;
+  else if (gKind == 8.0) totalEmissiveRadiance += diffuseColor.rgb * 0.2;
   else if (gKind == 5.0) totalEmissiveRadiance += diffuseColor.rgb * (0.28 + rim * 0.9);
 }
 `;
