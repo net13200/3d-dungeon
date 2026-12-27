@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or phones keep the old version. */
-const CACHE = "dragon-dungeon-v7";
+const CACHE = "dragon-dungeon-v8";
 const SHELL = [
   "./",
   "index.html",
@@ -55,7 +55,6 @@ const SHELL = [
   "rooms/walk.js",
   "vendor/three/three.module.min.js",
   "vendor/three/BufferGeometryUtils.js",
-  "icons/icon.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/apple-touch-icon.png",

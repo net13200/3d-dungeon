@@ -11,6 +11,9 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 - [ ] **Not too dark or too busy** with the screen at normal brightness? Are stones, letters and signs still the first thing one sees?
 - [ ] **The new faces** of the explorer and Nitzotz.
 
+- [ ] **The new icon** (Nitzotz in the castle gate). A phone keeps the old one until the game is added to the home screen again.
+- [ ] **The SugiGames trailer** now stops at this game, and its card there has a "▶ Watch" clip.
+
 ## 0. After your first round of comments
 
 - [ ] **The voice.** In the parents' area, "קול" → "מילים שהקול טועה בהן": play each of the nine words. If one is wrong, "אחרת" plays another spelling and keeps it. If none is right, write down which word.
