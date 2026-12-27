@@ -3,6 +3,7 @@
  * design says; never Beginner or Jōmon Sugi. */
 import "./chess/engine.js";
 import "./chess/puzzles.js";
+import { TEXT } from "./chesstext.js";
 import { rng } from "../js/rng.js";
 import { MAX_LEVEL } from "../js/config.js";
 
@@ -10,6 +11,7 @@ const E = globalThis.SugiChess;
 export const ALL = globalThis.SugiPuzzles.PUZZLES;
 export const CATS = globalThis.SugiPuzzles.CATEGORIES;
 export const riddle = (id) => ALL.find((p) => p.id === id);
+export const text = (id) => ({ title: TEXT[id][0], prompt: TEXT[id][1], hint: TEXT[id][2] });
 
 const ids = (s) => s.split(" ");
 export const POOLS = {
@@ -21,8 +23,8 @@ export const POOLS = {
 export const LEVELS = {
   door: [
     { ids: ids("doublecheck queenfork rookskewer pinqueen hiddenrook"), d: "מזלגות, ריתוקים ושח כפול", ex: "מזלג מלכה" },
-    { ids: POOLS.door, d: "כל חידות הטקטיקה והסיומים", ex: "ריבוע הרגלי" },
-    { ids: ids("hiddenrook pinqueen opposition square kingfirst pawnfirst"), d: "בעיקר סיומים עם מלך ורגלי", ex: "אופוזיציה" },
+    { ids: POOLS.door, d: "כל חידות הטקטיקה והסיומים", ex: "ריבוע הפיון" },
+    { ids: ids("hiddenrook pinqueen opposition square kingfirst pawnfirst"), d: "בעיקר סיומים עם מלך ופיון", ex: "אופוזיציה" },
     { ids: ids("opposition square kingfirst pawnfirst hiddenrook"), d: "סיומים שבהם רק מהלך אחד נכון", ex: "המלך הולך קודם" },
   ],
   twist: [
@@ -34,7 +36,7 @@ export const LEVELS = {
   treasure: [
     { ids: ids("anastasia3 rookking3 queenbox"), d: "מט בשלושה, מעט כלים", ex: "אנסטסיה בשלושה" },
     { ids: ids("anastasia3 rookking3 queenbox nostalemate3"), d: "מט בשלושה", ex: "הקופסה של המלכה" },
-    { ids: POOLS.treasure, d: "מט בשלושה ופריצת רגלים", ex: "פריצת רגלים" },
+    { ids: POOLS.treasure, d: "מט בשלושה ופריצת פיונים", ex: "פריצת פיונים" },
     { ids: ids("rookking3 queenbox nostalemate3 breakthrough"), d: "מהלכים שקטים, בלי שח בהתחלה", ex: "לדחוק בלי פט" },
   ],
 };

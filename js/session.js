@@ -1,7 +1,7 @@
 /* One chamber's play: which puzzle is next, what a miss or a hint does, and what
  * is remembered. Used by every room; knows nothing about 3D. */
 import * as store from "./store.js";
-import { playLevel, record } from "./match.js";
+import { record } from "./match.js";
 import { newSeed } from "./rng.js";
 import { PUZZLES_PER_CHAMBER } from "./config.js";
 
@@ -39,10 +39,11 @@ export class Session {
   // A new puzzle: a missed one from an earlier day once per round, else a fresh one.
   deal(similarTo = null) {
     const room = this.room;
-    const lv = playLevel(room.match);
+    const lv = store.levelOf(this.id, this.ch);
+    const fits = (p) => (room.fixed[this.ch] ? p.lv === lv : p.lv <= lv);
     let puzzle = null;
     if (!similarTo && this.index === 1) {
-      const i = room.due.findIndex((d) => d.puzzle.ch === this.ch && d.session < store.state.session && d.puzzle.lv <= lv && !seen.has(d.puzzle.key) && free(d.puzzle, this.id));
+      const i = room.due.findIndex((d) => d.puzzle.ch === this.ch && d.session < store.state.session && fits(d.puzzle) && !seen.has(d.puzzle.key) && free(d.puzzle, this.id));
       if (i >= 0) puzzle = room.due.splice(i, 1)[0].puzzle;
     }
     for (let i = 0; !puzzle; i++) {
@@ -73,7 +74,8 @@ export class Session {
     const { puzzle, misses, help, kinds } = this.cur;
     const first = !shown && misses === 0 && help < 2;
     const room = this.room;
-    room.match = record(room.match, { first, shown });
+    // At a level the parent chose, nothing is learned about the level he would play by himself.
+    if (!room.fixed[this.ch]) room.match = record(room.match, { first, shown });
     store.log({ r: this.id, ch: this.ch, lv: puzzle.lv, k: puzzle.key, first, shown, kinds });
     room.due = room.due.filter((d) => d.puzzle.key !== puzzle.key);
     if (!first) room.due.push({ puzzle, session: store.state.session });

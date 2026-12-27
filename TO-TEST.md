@@ -4,6 +4,14 @@ Everything here is finished, published and passes the automatic tests, but needs
 
 To see one room directly, turn on "לבחור תא חופשי בחדרים (בלי שלט)" in the parents' area (hold the lock on the title screen).
 
+## 0. After your first round of comments
+
+- [ ] **The voice.** In the parents' area, "קול" → "מילים שהקול טועה בהן": play each of the nine words. If one is wrong, "אחרת" plays another spelling and keeps it. If none is right, write down which word.
+- [ ] **Levels.** In the parents' area every room has "רמת הקושי": a level for each chamber, or automatic.
+- [ ] **The chess pieces** are the ones of Sugi Chess now. Clear enough on your phone?
+- [ ] **The round hall** shows all six doors at once.
+- [ ] **The sign**: "הצבע שלה על שתי דלתות" replaces "יש עוד דלת בצבע שלה". Is it clear?
+
 ## 1. On a real iPhone or iPad (the tests cannot check this)
 
 - [ ] After opening the game online once, close it, switch to flight mode and open it again.
@@ -23,7 +31,7 @@ For each room: is it clear what to do without your help? Is the starting level (
 - [ ] **Root Crystals**: three words of a family; finding the root's three letters; the hidden key.
 - [ ] **Spell Forge**: writing a word he hears; all 27 letters; a two-word spell. Does the voice say each word clearly enough to spell it?
 - [ ] **Firefly Bridge**: guessing letters; fewer fireflies; two words or no clue.
-- [ ] **Statue Hall**: chess tactics; mate in two; mate in three. Are the six kinds of statues easy to tell apart from above?
+- [ ] **Statue Hall**: chess tactics; mate in two; mate in three. 
 - [ ] **Treasures to wear**: lantern (vault), cape (stairs), necklace (crystals), hat (forge), firefly (bridge), crown (statues).
 
 ## 3. The great dragon
@@ -50,7 +58,7 @@ None of my own Hebrew has been checked by a person. Please look at these first:
 Tell me if you want any of them changed.
 
 - [ ] **Chess squares are smaller than 56 px** on phones (about 40 px upright, 33 px lying down). Eight squares of 56 px do not fit on a narrow phone. A near miss still counts, and pieces can also be dragged. An iPad is better for this room.
-- [ ] **Chess texts have no niqqud** and speak in the plural ("אכלו את הרגלי"), exactly as in Sugi Chess. They also name squares such as h7, so the board has letters and numbers on its rim.
+- [ ] **Chess texts speak in the plural** ("אִכְלוּ אֶת הַפִּיּוֹן"), as in Sugi Chess. They also name squares such as h7, so the board has letters and numbers on its rim.
 - [ ] **Making 100** goes beyond Math-kids, which only uses whole tens (30 + 70). Here 22 + 78 also comes up.
 - [ ] **Fireflies**: a word counts as "first try" while at least half of them are awake.
 - [ ] **A word used in the forge does not come up at the bridge** in the same sitting, and the other way round.

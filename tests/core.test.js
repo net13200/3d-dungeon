@@ -102,3 +102,47 @@ test("the review file is up to date, and every spoken phrase has niqqud in both 
   const code = ["js/app.js", "rooms/vault.js"].map((f) => readFileSync(f, "utf8")).join("\n");
   for (const [, k] of code.matchAll(/speak\("(\w+)"[,)]/g)) assert.ok(PHRASES[k], k);
 });
+
+test("the voice gets the spelling that is said right, also after ה, ו, ל, ב", async () => {
+  const { forVoice, PRON } = await import("../js/speech.js");
+  assert.equal(forVoice("וְעַכְשָׁו תּוֹרְךָ"), "ועכשיו תּוֹרְךָ");
+  assert.equal(forVoice("הֶחָתוּל"), "החתול");
+  assert.equal(forVoice("הָרָץ, לַפָּרָשׁ"), "הָרָץ, לַפָּרָשׁ");
+  assert.equal(forVoice("לַפָּרָשׁ", { knight: 2 }), "לפרש");
+  assert.equal(forVoice("חֵית, תָּו, וָו."), "חֵית, תָּב, וָב.");
+  assert.equal(forVoice("מִשְׂחָק"), "מִשְׂחָק");
+  for (const p of PRON) p.ways.forEach((w, i) => assert.ok(forVoice(p.sample, { [p.id]: i }).endsWith(w), p.id));
+});
+
+test("nothing is spoken without niqqud", async () => {
+  const { WORDS, CATEGORIES, SPELLS } = await import("../puzzles/spells.js");
+  const { TEXT } = await import("../puzzles/chesstext.js");
+  const { POOLS } = await import("../puzzles/statues.js");
+  assert.deepEqual(Object.keys(TEXT).sort(), Object.values(POOLS).flat().sort());
+  const all = [...WORDS.map((x) => x.say), ...SPELLS.map((x) => x.n), ...Object.values(CATEGORIES).map((c) => c.say), ...Object.values(TEXT).flatMap((t) => t.slice(1))];
+  for (const t of all) {
+    for (const w of t.match(/[א-ת\u05B0-\u05C7]+/g)) if (w.replace(/[^א-ת]/g, "").length > 1) assert.match(w, /[\u05B0-\u05BB\u05BC]/, `${w} in ${t}`);
+    assert.doesNotMatch(t.replace(/[^א-ת ]/g, ""), /רגלי/);
+  }
+});
+
+test("a level the parent chooses holds for that chamber alone, also from an old save", async () => {
+  const { repair, blank, state, fixLevel, levelOf } = await import("../js/store.js");
+  const { Session } = await import("../js/session.js");
+  const old = blank();
+  delete old.rooms.vault.fixed;
+  old.rooms.vault.match = { ...old.rooms.vault.match, level: 3, auto: false };
+  assert.deepEqual(repair(old).rooms.vault.fixed, { door: 3, twist: 3, treasure: 3 });
+  fixLevel("stairs", "door", 4);
+  assert.deepEqual([levelOf("stairs", "door"), levelOf("stairs", "twist")], [4, 2]);
+  let n = 0;
+  const make = (ch, lv) => ({ ch, lv, kind: "x", key: "t" + n++ });
+  for (let i = 0; i < 12; i++) {
+    const s = new Session("stairs", "door", make);
+    assert.equal(s.cur.puzzle.lv, 4);
+    s.cur.misses = 1;
+    s.solved();
+  }
+  assert.equal(state.rooms.stairs.match.level, 2);
+  assert.equal(state.rooms.stairs.match.recent.length, 0);
+});

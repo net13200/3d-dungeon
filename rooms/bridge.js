@@ -72,12 +72,12 @@ export class Bridge extends Room {
     const n = p.w.length;
     const w = Math.min(1.34, 7.5 / n);
     this.slabs = [...p.w].map((c) => {
+      if (c === " ") return this.add(new Plank(w));
       const s = this.add(tile(w * 0.94, 1.4, 0.4, face("", HIDDEN)));
       s.rotation.x = FACING;
       return s;
     });
     this.slabs.forEach((s, i) => {
-      if (p.w[i] === " ") s.redraw(face("", { bg: "#7fc08a", edge: "#4c7a68" }));
       s.position.copy(this.slabAt(i));
       this.paintSlab(i);
     });
@@ -186,7 +186,7 @@ export class Bridge extends Room {
       o.removeFromParent();
     });
   }
-  // Everybody asleep: the word is shown, they wake up laughing, and a new word comes.
+  // Everybody asleep: the word is shown, then they quietly wake up for a new word.
   async lose(silent = false) {
     this.busy = true;
     await wait(0.6);
@@ -196,9 +196,7 @@ export class Bridge extends Room {
     else await this.speak("brWas", ...this.spell());
     if (this.gone) return;
     this.flies.forEach((f) => ((f.awake = true), (f.sleep = 0), (f.h.material.opacity = 0.75)));
-    this.pal.play("happy");
-    sfx.fuse();
-    await wait(1);
+    await wait(0.8);
     if (this.gone) return;
     const next = this.session.shown();
     await this.speak("brNew");
@@ -243,5 +241,15 @@ export class Bridge extends Room {
   }
   wrong() {
     return ["key" + ALEPHBET.findIndex((c) => !this.round.letters.includes(c) && !this.round.guessed.includes(c))];
+  }
+}
+// Between two words lies a narrow plank, not one more stone: an empty stone looks like a letter.
+class Plank extends THREE.Group {
+  constructor(w) {
+    super();
+    this.add(mesh([-0.26, 0, 0.26].map((z) => part(box(w, 0.1, 0.2), "#a5673a", [0, 0, z]))));
+  }
+  drop() {
+    this.removeFromParent();
   }
 }

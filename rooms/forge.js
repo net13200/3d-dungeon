@@ -98,7 +98,10 @@ export class Forge extends Room {
     this.slots.forEach((s) => s.drop());
     this.untarget((t) => /^slot/.test(t.id));
     this.slots = [];
-    const show = this.p.slots || (this.typed.length && this.row(this.typed.length - 1).k > 5) ? this.typed : [...this.typed, null];
+    // Nobody says how many letters there are, so no empty place may follow the last
+    // letter: it would look like one is missing. Only the start of a word is marked.
+    const starts = !this.typed.length || this.typed.at(-1) === " ";
+    const show = this.p.slots || !starts ? this.typed : [...this.typed, null];
     show.forEach((c, i) => {
       if (c === " ") return this.slots.push(new Blank());
       const keep = this.typed;

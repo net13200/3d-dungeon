@@ -39,8 +39,8 @@ function speak(...list) {
   return audio.say(pieces);
 }
 function applySettings() {
-  const { rate, music, voice } = store.state.settings;
-  audio.setSound({ rate, music, voice });
+  const { rate, music, voice, pron } = store.state.settings;
+  audio.setSound({ rate, music, voice, pron });
   store.save();
   engine.setInsets(ui.insets());
 }

@@ -3,11 +3,25 @@
 import * as W from "./words.js";
 
 // The source has this one word without niqqud; the voice needs it.
+// Its sentences, with niqqud on every word: half of them had none, and the voice guessed.
+// prettier-ignore
+const SAY = {
+  עגבנייה: "בַּסָּלָט יֵשׁ עַגְבָנִיָּה אֲדֻמָּה.", מחברת: "כָּתַבְתִּי בַּמַּחְבֶּרֶת.", עיפרון: "חִדַּדְתִּי אֶת הָעִפָּרוֹן.",
+  צלחת: "שַׂמְתִּי אֹרֶז בַּצַּלַּחַת.", טבעת: "לְאִמָּא יֵשׁ טַבַּעַת זָהָב.", צפרדע: "הַצְּפַרְדֵּעַ קוֹפֶצֶת לַבְּרֵכָה.",
+  מפתח: "פָּתַחְנוּ אֶת הַדֶּלֶת עִם מַפְתֵּחַ.", אוטובוס: "נָסַעְנוּ לָעִיר בָּאוֹטוֹבּוּס.", טרקטור: "הַטְּרַקְטוֹר עוֹבֵד בַּשָּׂדֶה.",
+  טלפון: "אַבָּא מְדַבֵּר בַּטֶּלֶפוֹן.", תנין: "לַתַּנִּין יֵשׁ שִׁנַּיִם חַדּוֹת.", שולחן: "הָאֹכֶל מוּכָן עַל הַשֻּׁלְחָן.",
+  חלון: "פָּתַחְתִּי אֶת הַחַלּוֹן.", שעון: "הַשָּׁעוֹן מְצַלְצֵל בַּבֹּקֶר.", כדור: "בָּעַטְתִּי בַּכַּדּוּר.", ארנב: "הָאַרְנָב אוֹכֵל גֶּזֶר.",
+  כובע: "בַּשֶּׁמֶשׁ חוֹבְשִׁים כּוֹבַע.", סרגל: "מָתַחְתִּי קַו עִם סַרְגֵּל.", קשת: "אַחֲרֵי הַגֶּשֶׁם יֵשׁ קֶשֶׁת בַּשָּׁמַיִם.",
+  ארמון: "הַמֶּלֶךְ גָּר בָּאַרְמוֹן.", ענבים: "אָכַלְתִּי אֶשְׁכּוֹל עֲנָבִים.", תפוח: "אֲנִי אוֹכֵל תַּפּוּחַ יָרֹק.", ענן: "עָנָן לָבָן בַּשָּׁמַיִם.",
+  חתול: "הֶחָתוּל אוֹמֵר מִיָּאוּ.", פרח: "קָטַפְתִּי פֶּרַח בַּגִּנָּה.", ממתקים: "לֹא אוֹכְלִים הַרְבֵּה מַמְתַּקִּים.",
+  תינוק: "הַתִּינוֹק יָשֵׁן בָּעֲגָלָה.", מטוס: "הַמָּטוֹס טָס בַּשָּׁמַיִם.",
+};
 const FIX = { טרקטור: "טְרַקְטוֹר" };
-export const WORDS = W.WORDS.filter((x) => x.lv >= 3).map((x) => ({ w: x.w, n: FIX[x.w] || x.n, e: x.e, c: x.c, say: x.n === x.w ? x.s.replace(x.w, FIX[x.w]) : x.s }));
+export const WORDS = W.WORDS.filter((x) => x.lv >= 3).map((x) => ({ w: x.w, n: FIX[x.w] || x.n, e: x.e, c: x.c, say: SAY[x.w] }));
 export const { CATEGORIES, LETTERS, ALEPHBET, FINALS, base, SOUND_ALIKE, LOOK_ALIKE, soundsAlike } = W;
 export const word = (w) => WORDS.find((x) => x.w === w);
-export const letterName = (ch) => LETTERS[ch];
+// The last letters of the source are called צָדִי; at home they say צָדִיק.
+export const letterName = (ch) => LETTERS[ch].replace("צָדִי", "צָדִיק");
 
 // Colours as words: masculine and feminine, [spelling, niqqud]
 export const COLORS = {

@@ -1,7 +1,8 @@
 // Everything that is not 3D: buttons, captions, title, first set-up and the parents' area.
 import * as store from "./store.js";
 import * as audio from "./audio.js";
-import { setLevel } from "./match.js";
+import { setLevel, playLevel } from "./match.js";
+import { PRON } from "./speech.js";
 import { GAME_NAME, ROOMS, CHAMBERS, MAX_LEVEL } from "./config.js";
 import { PUZZLES, mistakeText } from "../puzzles/index.js";
 import { PHRASES, REVIEWED } from "./phrases.js";
@@ -176,6 +177,7 @@ function gate(onPass, onBack) {
 }
 
 const CH_NAME = { door: "דלת", twist: "תפנית", treasure: "אוצר" };
+const opened = new Set(); // rooms whose levels are unfolded
 export function parents({ onClose, onChange }) {
   const st = store.state;
   const again = () => {
@@ -185,22 +187,27 @@ export function parents({ onClose, onChange }) {
   };
   const rooms = ROOMS.map((r) => {
     const { LEVELS } = PUZZLES[r.id];
-    const m = st.rooms[r.id].match;
+    const { match: m, fixed } = st.rooms[r.id];
     const s = store.summary(r.id);
     const lv = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
     return `<section><h3>${esc(r.name)}</h3>
       <p>${s.total ? `נפתרו ${s.solved} חידות. בניסיון הראשון: <b>${s.first}%</b> (מתוך ${s.window} האחרונות).` : "עוד לא שיחקו כאן."}</p>
       ${s.total ? `<p class="small">המטרה היא 60–80%. ${s.first > 80 ? "כרגע זה קל." : s.first < 50 ? "כרגע זה קשה." : ""}</p>` : ""}
       ${s.kinds.length ? `<p>טעויות נפוצות:</p><ul>${s.kinds.map(([k, n]) => `<li>${esc(mistakeText(r.id, k))} (${n})</li>`).join("")}</ul>` : ""}
-      <p>רמה:</p><div class="seg" role="group">${lv.map((n) => `<button data-lv="${n}" data-r="${r.id}" aria-pressed="${n === m.level}">${n}</button>`).join("")}</div>
-      <table>${CHAMBERS.map((c) => `<tr><th>${CH_NAME[c]}</th><td>${LEVELS[c][m.level - 1].d}</td><td><bdi dir="${/[א-ת]/.test(LEVELS[c][m.level - 1].ex) ? "rtl" : "ltr"}">${LEVELS[c][m.level - 1].ex}</bdi></td></tr>`).join("")}</table>
-      <label class="switch"><input type="checkbox" data-auto="${r.id}" ${m.auto ? "checked" : ""}/> להתאים את הרמה אוטומטית</label></section>`;
+      <details data-room="${r.id}" ${opened.has(r.id) ? "open" : ""}><summary>רמת הקושי: ${CHAMBERS.map((c) => `${CH_NAME[c]} ${store.levelOf(r.id, c)}${fixed[c] ? "" : " (אוטומטי)"}`).join(" · ")}</summary>
+        <p>לכל החדר:</p><div class="seg" role="group">${[0, ...lv].map((n) => `<button data-all="${n}" data-r="${r.id}" aria-pressed="${CHAMBERS.every((c) => fixed[c] === n)}">${n || "אוטומטי"}</button>`).join("")}</div>
+        ${CHAMBERS.map(
+          (c) => `<h4>${CH_NAME[c]}</h4><div class="levels" role="group">
+          <button data-fix="0" data-c="${c}" data-r="${r.id}" aria-pressed="${!fixed[c]}"><b>★</b><span>אוטומטי, לפי ההצלחה. עכשיו רמה ${playLevel(m)}</span></button>
+          ${lv.map((n) => `<button data-fix="${n}" data-c="${c}" data-r="${r.id}" aria-pressed="${fixed[c] === n}"><b>${n}</b><span>${LEVELS[c][n - 1].d}</span><bdi dir="${/[א-ת]/.test(LEVELS[c][n - 1].ex) ? "rtl" : "ltr"}">${LEVELS[c][n - 1].ex}</bdi></button>`).join("")}</div>`
+        ).join("")}</details></section>`;
   }).join("");
   const sg = store.summary("sign");
   const signs = `<section><h3>קריאת השלט</h3>
       <p>בכניסה לכל תא קוראים שלט ומוצאים את הדלת הנכונה. ${sg.total ? `בניסיון הראשון: <b>${sg.first}%</b> (מתוך ${sg.window} האחרונים).` : ""}</p>
-      <div class="seg" role="group">${["עם ניקוד", "בלי ניקוד", "השוואה", "שתי השוואות"].map((d, i) => `<button data-sign="${i + 1}" aria-pressed="${i + 1 === st.sign.level}">${i + 1}<small>${d}</small></button>`).join("")}</div>
-      <label class="switch"><input type="checkbox" id="autosign" ${st.sign.auto ? "checked" : ""}/> להתאים את הרמה אוטומטית</label></section>`;
+      <div class="levels" role="group">
+        <button data-sign="0" aria-pressed="${st.sign.auto}"><b>★</b><span>אוטומטי, לפי ההצלחה. עכשיו רמה ${playLevel(st.sign)}</span></button>
+        ${["משפטים פשוטים, עם ניקוד", "בלי ניקוד, עם ״לא״", "משפט אחד שמשווה בין דלתות", "שני משפטים שמשווים"].map((d, i) => `<button data-sign="${i + 1}" aria-pressed="${!st.sign.auto && i + 1 === st.sign.level}"><b>${i + 1}</b><span>${d}</span></button>`).join("")}</div></section>`;
   const voice = audio.hasHebrewVoice()
     ? `<p>קול עברי: <bdi>${esc(audio.voiceName())}</bdi></p>`
     : `<p class="warn">לא נמצא קול עברי במכשיר, ולכן ההנחיות מופיעות ככתוב עם ניקוד ותמונה.<br>באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← עברית. אחר כך פותחים את המשחק מחדש.</p>`;
@@ -216,6 +223,9 @@ export function parents({ onClose, onChange }) {
      <section><h3>קול</h3>${voice}
        <label>מהירות<input id="rate" type="range" min="0.6" max="1.1" step="0.05" value="${st.settings.rate}"/></label>
        <button class="btn ghost" id="try">להשמיע דוגמה</button>
+       <details data-room="pron" ${opened.has("pron") ? "open" : ""}><summary>מילים שהקול טועה בהן</summary>
+         <p class="small">אם מילה לא נשמעת נכון, ״אחרת״ משמיע אפשרות נוספת ושומר אותה.</p>
+         ${PRON.map((p) => `<div class="hear"><b>${p.sample}</b><small data-way="${p.id}">${(st.settings.pron[p.id] || 0) + 1}/${p.ways.length}</small><button class="btn ghost" data-hear="${p.id}">להשמיע</button><button class="btn ghost" data-hear="${p.id}" data-next="1">אחרת</button></div>`).join("")}</details>
        <label class="switch"><input type="checkbox" id="caps" ${st.settings.captions ? "checked" : ""}/> להציג תמיד גם כתוביות</label>
        ${left ? `<p class="small">${left} משפטים חדשים עוד לא נבדקו (CONTENT-REVIEW.md).</p>` : ""}</section>
      <section><h3>פתיחה וגיבוי</h3>
@@ -236,19 +246,31 @@ export function parents({ onClose, onChange }) {
     saved();
   };
   $$("[data-g]").forEach((b) => (b.onclick = () => ((st.child = { name: "", ...st.child, gender: b.dataset.g }), saved(), again())));
-  $$("[data-lv]").forEach(
+  $$("details[data-room]").forEach((d) => (d.ontoggle = () => (d.open ? opened.add(d.dataset.room) : opened.delete(d.dataset.room))));
+  $$("[data-fix]").forEach((b) => (b.onclick = () => (store.fixLevel(b.dataset.r, b.dataset.c, Number(b.dataset.fix)), saved(), again())));
+  $$("[data-all]").forEach((b) => (b.onclick = () => (CHAMBERS.forEach((c) => store.fixLevel(b.dataset.r, c, Number(b.dataset.all))), saved(), again())));
+  $$("[data-sign]").forEach(
     (b) =>
       (b.onclick = () => {
-        const room = st.rooms[b.dataset.r];
-        room.match = setLevel(room.match, Number(b.dataset.lv));
-        room.current = null; // the next puzzle is already at the new level
+        const n = Number(b.dataset.sign);
+        st.sign = { ...setLevel(st.sign, n || st.sign.level), auto: !n };
         saved();
         again();
       })
   );
-  $$("[data-auto]").forEach((b) => (b.onchange = () => ((st.rooms[b.dataset.auto].match.auto = b.checked), saved())));
-  $$("[data-sign]").forEach((b) => (b.onclick = () => ((st.sign = setLevel(st.sign, Number(b.dataset.sign))), saved(), again())));
-  $("#autosign").onchange = (e) => ((st.sign.auto = e.target.checked), saved());
+  $$("[data-hear]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const p = PRON.find((x) => x.id === b.dataset.hear);
+        if (b.dataset.next) {
+          st.settings.pron[p.id] = ((st.settings.pron[p.id] || 0) + 1) % p.ways.length;
+          saved();
+          $(`[data-way="${p.id}"]`).textContent = `${st.settings.pron[p.id] + 1}/${p.ways.length}`;
+        }
+        audio.unlock();
+        audio.say([{ key: "try." + p.id, text: p.sample }]);
+      })
+  );
   $("#rate").onchange = (e) => ((st.settings.rate = Number(e.target.value)), saved());
   $("#try").onclick = () => {
     audio.unlock();

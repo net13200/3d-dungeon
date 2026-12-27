@@ -8,7 +8,7 @@ import { ROOMS } from "../js/config.js";
 
 const PI = Math.PI;
 const R = 8;
-const ANGLES = [-36, 36, -74, 74, -112, 112].map((d) => (d * PI) / 180);
+const ANGLES = [-35, 35, -71, 71, -108, 108].map((d) => (d * PI) / 180);
 export const COLORS = { vault: "#ffc93c", stairs: "#7ab8ff", crystals: "#d58bff", forge: "#ff8a5c", bridge: "#c9f26b", statues: "#e8e2f4" };
 
 // The picture above each door says what is behind it, without words.
@@ -81,17 +81,18 @@ export class Hub extends Walk {
       const a = ANGLES[i];
       const spot = (r, side = 0) => [Math.sin(a) * r + Math.cos(a) * side, -Math.cos(a) * r + Math.sin(a) * side];
       const d = door(room.id, true);
-      const [x, z] = spot(R + 0.25);
+      const [x, z] = spot(R - (i > 1 ? 0.55 : 0.05));
       d.position.set(x, 0, z);
-      d.rotation.y = -a;
+      d.scale.setScalar(1.25);
+      d.rotation.y = -a * 0.5; // turned towards the camera, so the side doors are seen from the front
       this.scene.add(d);
       this.doors.push(d);
       const [fx, fz] = spot(R - 1.5);
-      const [tx, tz] = spot(R - 0.2);
+      const [tx, tz] = spot(R - (i > 1 ? 0.75 : 0.3));
       this.targets.push({
         id: room.id,
-        pos: new THREE.Vector3(tx, 2.2, tz),
-        size: new THREE.Vector3(2.8, 4.6, 2.4),
+        pos: new THREE.Vector3(tx, 2.7, tz),
+        size: new THREE.Vector3(3.4, 5.4, 2.4),
         tap: () =>
           this.walk(fx, fz, () => {
             this.hero.face = Math.atan2(x - fx, z - fz);
@@ -99,7 +100,7 @@ export class Hub extends Walk {
           }),
       });
       const solved = done.includes(room.id);
-      for (const side of [-1.95, 1.95]) {
+      for (const side of [-2.3, 2.3]) {
         const f = torch();
         const [px, pz] = spot(R + 0.35, side);
         f.position.set(px, 2.5, pz);
@@ -175,11 +176,10 @@ export class Hub extends Walk {
   }
   frame() {
     const p = this.hero.pos;
-    // Follows him from side to side, and always keeps the doors in the picture.
-    const half = window.innerWidth > window.innerHeight ? 8 : 6.3;
-    const x = p.x * 0.75;
-    const z = Math.max(p.z + 1.6, 2);
-    return { points: [new THREE.Vector3(x - half, 5, -R + 1), new THREE.Vector3(x + half, 5, -R + 1), new THREE.Vector3(x - half * 0.6, 0, z), new THREE.Vector3(x + half * 0.6, 0, z)] };
+    // All six doors are always in the picture, down to the feet of the nearest ones.
+    const z = Math.max(p.z + 1.6, 4);
+    const v = (x, y, z) => new THREE.Vector3(x, y, z);
+    return { points: [v(-4, 5, -R + 1), v(4, 5, -R + 1), v(-R - 0.6, 3, 1.5), v(R + 0.6, 3, 1.5), v(-5, 0, z), v(5, 0, z)] };
   }
   live(dt, t) {
     this.torches.forEach((f) => f.tick(t));

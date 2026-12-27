@@ -50,8 +50,8 @@ function sentences(doors) {
     }
   }
   PLACES.forEach(([b, n], k) => add("not", `היא לא ${b}.`, `הִיא לֹא ${n}.`, (i) => i !== k, true));
-  add("think", "יש עוד דלת בצבע שלה.", "יֵשׁ עוֹד דֶּלֶת בַּצֶּבַע שֶׁלָּהּ.", (i) => count("color", doors[i].color) > 1);
-  add("think", "יש עוד דלת עם הציור שלה.", "יֵשׁ עוֹד דֶּלֶת עִם הַצִּיּוּר שֶׁלָּהּ.", (i) => count("pic", doors[i].pic) > 1);
+  add("think", "הצבע שלה על שתי דלתות.", "הַצֶּבַע שֶׁלָּהּ עַל שְׁתֵּי דְּלָתוֹת.", (i) => count("color", doors[i].color) === 2);
+  add("think", "הציור שלה על שתי דלתות.", "הַצִּיּוּר שֶׁלָּהּ עַל שְׁתֵּי דְּלָתוֹת.", (i) => count("pic", doors[i].pic) === 2);
   return out;
 }
 

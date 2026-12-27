@@ -7,6 +7,7 @@ import { PUZZLES } from "../puzzles/index.js";
 import { ROOMS } from "../js/config.js";
 import { FAMILIES } from "../puzzles/families.js";
 import { WORDS, SPELLS, COLORS } from "../puzzles/spells.js";
+import { TEXT } from "../puzzles/chesstext.js";
 
 export function review() {
   const rows = Object.entries(PHRASES)
@@ -44,7 +45,8 @@ Please check especially:
 - **הֲמָרָה is not mentioned.** Treasure is "divided" (מִתְחַלֵּק) and "joined" (מִתְחַבֵּר). Tell me if school words are better.
 - **The 15 new word families** and the look-alike words beside them. The look-alikes share two letters with the root but must not belong to the family.
 - **טְרַקְטוֹר** has no niqqud in Spelling-bee; I added it.
-- **The chess texts** come unchanged from Sugi Chess: no niqqud, plural address.
+- **The chess texts** are those of Sugi Chess, in the plural. I added the niqqud and changed רגלי to פיון.
+- **The example sentences of the 28 words**: I completed the niqqud.
 - **נִיצוֹץ** is my suggestion for the hatchling's name.
 
 ## Spoken phrases
@@ -81,11 +83,21 @@ ${[...keys].sort().map((x) => `- ${x}`).join("\n")}
 
 ${WORDS.length} words from Spelling-bee: ${WORDS.map((x) => x.n).join(", ")}.
 
+Their sentences:
+
+${WORDS.map((x) => `- ${x.say}`).join("\n")}
+
 Spells (${SPELLS.length}) join a word with a colour. Colours, masculine and feminine:
 
 ${colors.join("\n")}
 
 Feminine: ${[...new Set(SPELLS.filter((x) => /[הת]$/.test(x.w.split(" ")[1]) && x.color === "red").map((x) => x.n))].join(", ")}.
+
+## The Statue Hall
+
+| Riddle | Text | Hint |
+| --- | --- | --- |
+${Object.values(TEXT).map((t) => `| ${t.join(" | ")} |`).join("\n")}
 
 ## Level descriptions (parents' area only)
 

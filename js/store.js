@@ -1,11 +1,12 @@
 /* Everything is saved on this device only, under one versioned key. */
 import { SAVE_KEY, ROOMS, START_LEVEL } from "./config.js";
-import { newMatch } from "./match.js";
+import { newMatch, playLevel } from "./match.js";
 
 const LOG_MAX = 2000;
 
 const newRoom = (level = START_LEVEL) => ({
   match: newMatch(level),
+  fixed: { door: 0, twist: 0, treasure: 0 }, // a level the parent chose for a chamber; 0: matched to the child
   solved: { door: 0, twist: 0, treasure: 0 }, // puzzles solved in the chamber's current round
   wins: { door: 0, twist: 0, treasure: 0 }, // finished rounds
   current: null, // the puzzle on the table: { ch, puzzle, misses, help }
@@ -16,7 +17,7 @@ export function blank() {
   return {
     version: 1,
     child: null, // { name, gender: "m" | "f" }
-    settings: { rate: 0.85, music: true, voice: true, captions: false, openAll: false },
+    settings: { rate: 0.85, music: true, voice: true, captions: false, openAll: false, pron: {} },
     session: 0,
     met: {}, // first-time explanations already heard
     items: [], // cosmetics
@@ -32,6 +33,7 @@ export function repair(s) {
   if (!s || typeof s !== "object" || s.version !== 1 || !s.rooms) throw new Error("not a save of this game");
   const b = blank();
   const out = { ...b, ...s, settings: { ...b.settings, ...s.settings } };
+  if (!out.settings.pron || typeof out.settings.pron !== "object") out.settings.pron = {};
   if (!Array.isArray(out.log)) out.log = [];
   if (!Array.isArray(out.items)) out.items = [];
   out.finale = { ...b.finale, ...s.finale };
@@ -46,7 +48,9 @@ export function repair(s) {
     out.rooms[r.id] = {
       ...n,
       ...o,
-      match: { ...n.match, ...o.match },
+      match: { ...n.match, ...o.match, auto: true },
+      // Until version 5 a parent could only stop the matching of a whole room.
+      fixed: { ...n.fixed, ...(o.match?.auto === false ? { door: o.match.level, twist: o.match.level, treasure: o.match.level } : {}), ...o.fixed },
       solved: { ...n.solved, ...o.solved },
       wins: { ...n.wins, ...o.wins },
       due: Array.isArray(o.due) ? o.due : [],
@@ -101,6 +105,18 @@ export function resetAll() {
 }
 
 export const allScales = () => ROOMS.every((r) => hasScale(r.id));
+
+// The level a chamber plays at now.
+export const levelOf = (id, ch) => state.rooms[id].fixed[ch] || playLevel(state.rooms[id].match);
+// The parent's choice for one chamber: 1–4, or 0 to match it to the child.
+export function fixLevel(id, ch, level) {
+  const room = state.rooms[id];
+  if (room.fixed[ch] === level) return;
+  room.fixed[ch] = level;
+  // The riddle on the table was made for the old level.
+  if (room.current?.ch === ch) room.current = null;
+  if (ch === "door") delete state.finale.cur[id];
+}
 
 // What the parent sees for one room.
 export function summary(id) {

@@ -485,10 +485,12 @@ try {
   const [m, n] = (await page.textContent(".gate .q")).match(/\d+/g).map(Number);
   for (const c of String(m * n)) await page.click(`[data-k="${c}"]`);
   await page.click('[data-k="✓"]');
-  await page.click('[data-lv="4"]');
+  await page.click('details[data-room="vault"] summary');
+  await page.click('[data-r="vault"][data-c="treasure"][data-fix="4"]');
   await page.waitForTimeout(200);
   await shot("12-parents");
-  assert.equal(await G(() => dungeon.store.state.rooms.vault.match.level), 4);
+  assert.equal(await G(() => dungeon.store.levelOf("vault", "treasure")), 4);
+  assert.ok(await G(() => dungeon.store.levelOf("vault", "door") < 4), "only that chamber changes");
   await page.click("#close");
   await G(() => dungeon.chamber("vault", "treasure"));
   await until(() => dungeon.engine.viewNow().p);

@@ -3,8 +3,9 @@
  * a checked recording, everything else is read by the device's Hebrew voice.
  * All sound is generated here, so nothing is downloaded. */
 import { RECORDINGS } from "./phrases.js";
+import { forVoice } from "./speech.js";
 
-const opt = { rate: 0.85, voice: true, music: true };
+const opt = { rate: 0.85, voice: true, music: true, pron: {} };
 let voice = null;
 let ctx = null;
 let master = null;
@@ -49,7 +50,7 @@ function playFile(src) {
 
 function speak(text) {
   return new Promise((resolve) => {
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(forVoice(text, opt.pron));
     u.lang = "he-IL";
     u.voice = voice;
     u.rate = opt.rate;

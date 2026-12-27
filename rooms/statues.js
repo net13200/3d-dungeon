@@ -1,44 +1,37 @@
 // The Statue Hall: a chessboard floor with friendly stone statues. Rules in puzzles/statues.js.
 import * as THREE from "three";
 import { Room, v3, PI } from "./room.js";
-import { Play, sqOf } from "../puzzles/statues.js";
-import { mesh, glowing, part, merge, box, block, cyl, cone, ico, tor, tile, sign, label, halo } from "../js/kit.js";
+import { Play, sqOf, text } from "../puzzles/statues.js";
+import { mesh, glowing, part, box, cyl, tor, tile, sign, label } from "../js/kit.js";
 import { tween, wait, ease } from "../js/engine.js";
+import { drawPiece } from "../js/pieces.js";
 import { say } from "../js/phrases.js";
 import { sfx } from "../js/audio.js";
 
 const S = 1.16; // one square
-const LIGHT = { a: "#fffaf0", b: "#d9c9a0", face: "#5a4630" };
-const DARK = { a: "#6a4fa8", b: "#4a3580", face: "#f0e4ff" };
-const eyes = (x, y, z, c, s = 0.045) => [-1, 1].map((k) => part(ico(s, 1), c, [k * x, y, z]));
+const PITCH = (72 * PI) / 180; // the camera's angle here
 
-/* Six shapes that differ from above as well: ball, horse, slit hat, square tower,
- * spiked crown, cross. Every statue has a small sleepy face. */
-const SHAPES = {
-  p: ({ a, b, face }) => [part(cyl(0.3, 0.36, 0.16, 12), b, [0, 0.08, 0]), part(cone(0.26, 0.5, 10), a, [0, 0.36, 0]), part(ico(0.23, 2), a, [0, 0.66, 0]), ...eyes(0.08, 0.7, 0.2, face, 0.035)],
-  n: ({ a, b, face }) => [
-    part(cyl(0.38, 0.44, 0.18, 12), b, [0, 0.09, 0]),
-    part(block(0.34, 0.8, 0.42, 0.06), a, [0, 0.52, -0.1], [0.25, 0, 0]),
-    part(block(0.32, 0.36, 0.78, 0.06), a, [0, 0.98, 0.18], [0.35, 0, 0]),
-    part(box(0.12, 0.66, 0.16), b, [0, 0.8, -0.36], [0.25, 0, 0]),
-    ...[-1, 1].map((k) => part(cone(0.09, 0.26, 4), a, [k * 0.11, 1.28, -0.1])),
-    ...[-1, 1].map((k) => part(ico(0.05, 1), face, [k * 0.17, 1.08, 0.16])),
-  ],
-  b: ({ a, b, face }) => [part(cyl(0.36, 0.42, 0.18, 12), b, [0, 0.09, 0]), part(cyl(0.16, 0.3, 0.6, 10), a, [0, 0.46, 0]), part(ico(0.29, 2), a, [0, 0.98, 0], [0, 0, 0], [0.95, 1.4, 0.95]), part(box(0.1, 0.36, 0.4), b, [0.1, 1.18, 0.05], [0, 0, -0.6]), part(ico(0.09, 1), b, [0, 1.42, 0]), ...eyes(0.09, 0.92, 0.27, face)],
-  r: ({ a, b, face }) => [part(cyl(0.4, 0.44, 0.18, 12), b, [0, 0.09, 0]), part(cyl(0.28, 0.34, 0.72, 12), a, [0, 0.52, 0]), part(box(0.76, 0.2, 0.76), a, [0, 0.96, 0]), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => part(box(0.24, 0.2, 0.24), a, [x * 0.26, 1.15, z * 0.26])), part(box(0.34, 0.04, 0.34), b, [0, 1.08, 0]), ...eyes(0.1, 0.72, 0.29, face)],
-  q: ({ a, b, face }) => [part(cyl(0.42, 0.47, 0.18, 14), b, [0, 0.09, 0]), part(cyl(0.2, 0.36, 0.8, 12), a, [0, 0.58, 0]), part(cyl(0.38, 0.22, 0.3, 12), a, [0, 1.1, 0]), ...Array.from({ length: 7 }, (_, i) => part(ico(0.09, 1), "#ffc93c", [Math.cos((i * PI * 2) / 7) * 0.36, 1.32, Math.sin((i * PI * 2) / 7) * 0.36])), part(ico(0.14, 1), "#ffc93c", [0, 1.34, 0]), ...eyes(0.1, 0.94, 0.25, face)],
-  k: ({ a, b, face }) => [part(cyl(0.43, 0.48, 0.2, 14), b, [0, 0.1, 0]), part(cyl(0.26, 0.38, 0.86, 12), a, [0, 0.62, 0]), part(cyl(0.36, 0.28, 0.24, 12), a, [0, 1.14, 0]), part(cyl(0.3, 0.3, 0.06, 12), b, [0, 1.28, 0]), part(box(0.16, 0.12, 0.62), "#ffc93c", [0, 1.38, 0]), part(box(0.56, 0.12, 0.16), "#ffc93c", [0, 1.38, -0.08]), ...eyes(0.11, 0.92, 0.32, face)],
-};
-const models = new Map();
-const model = (type, white) => {
-  const k = type + white;
-  if (!models.has(k)) models.set(k, merge(SHAPES[type](white ? LIGHT : DARK)));
-  return models.get(k);
-};
+// Every kind of statue is one picture, leaning back so that it faces the camera.
+const looks = new Map();
+function look(type, white) {
+  const id = type + white;
+  if (!looks.has(id)) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 192;
+    drawPiece(c.getContext("2d"), 192, type, white);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    looks.set(id, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.05, toneMapped: false }));
+  }
+  return looks.get(id);
+}
+const SIZE = 1.34;
+const CARD = new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-PITCH).translate(0, 0.32, -0.02);
 
 export class Statues extends Room {
   get pitch() {
-    return (72 * PI) / 180;
+    return PITCH;
   }
   build() {
     const W = 4 * S;
@@ -143,20 +136,16 @@ export class Statues extends Room {
     this.group.clear();
     this.statues.clear();
     for (const { sq, type, white } of this.play.pieces()) {
-      const m = new THREE.Mesh(model(type, white), STATUE);
+      const m = new THREE.Mesh(CARD, look(type, white));
       m.castShadow = true;
-      m.scale.setScalar(1.06);
       m.position.copy(this.at(sq)).setY(0);
-      m.rotation.y = white === this.play.white ? PI : 0;
-      if (type === "n") m.rotation.y += white === this.play.white ? -0.9 : 0.9;
-      else m.rotation.y = 0;
       this.group.add(m);
       this.statues.set(sq, m);
     }
   }
   riddle() {
     const p = this.play.p;
-    return [this.play.white ? "suWhite" : "suBlack", say("chess." + p.id, p.he.prompt)];
+    return [this.play.white ? "suWhite" : "suBlack", say("chess." + p.id, text(p.id).prompt)];
   }
   howTo() {
     return { name: "suHow", list: [["suHow", v3(0, 0, 0), 2], ["suUndo", this.undoStone.position, 1.4]] };
@@ -263,7 +252,7 @@ export class Statues extends Room {
   look() {
     const p = this.play.p;
     this.pal.play("point");
-    this.speak("suIdea", say("chessHint." + p.id, p.he.hint));
+    this.speak("suIdea", say("chessHint." + p.id, text(p.id).hint));
   }
   async firstStep() {
     const best = this.play.best();
@@ -315,4 +304,3 @@ export class Statues extends Room {
     return (this.sel === from ? [to] : [from, to]).map((sq) => "sq" + sq);
   }
 }
-const STATUE = new THREE.MeshLambertMaterial({ vertexColors: true });

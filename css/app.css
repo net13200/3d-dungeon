@@ -202,3 +202,14 @@ legend { padding: 0; margin-bottom: 4px; }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .keypad button { min-height: 58px; border-radius: 16px; background: #efe6f8; font-size: 24px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { #fade { transition-duration: 0.12s; } }
+.card summary { min-height: 50px; padding: 12px 14px; border-radius: 14px; background: #efe6f8; font-weight: 700; cursor: pointer; }
+.card details h4 { margin: 16px 0 4px; font-size: 17px; }
+.levels { display: grid; gap: 6px; margin: 6px 0; }
+.levels button { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 14px; border-radius: 14px; background: #f3ecfa; font-size: 15px; line-height: 1.35; text-align: start; }
+.levels button b { font-size: 19px; min-width: 18px; }
+.levels button span { flex: 1; }
+.levels button bdi { font-weight: 700; max-width: 45%; }
+.levels button[aria-pressed="true"] { background: #5b4a8a; color: #fff; }
+.hear { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.hear b { flex: 1; font-size: 20px; }
+.hear .btn { padding: 8px 14px; }
