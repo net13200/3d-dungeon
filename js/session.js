@@ -1,0 +1,96 @@
+/* One chamber's play: which puzzle is next, what a miss or a hint does, and what
+ * is remembered. Used by every room; knows nothing about 3D. */
+import * as store from "./store.js";
+import { playLevel, record } from "./match.js";
+import { newSeed } from "./rng.js";
+import { PUZZLES_PER_CHAMBER } from "./config.js";
+
+const seen = new Set(); // puzzles already met in this sitting
+
+export class Session {
+  // generate(ch, level, seed, index) → a puzzle with a `key`
+  constructor(roomId, ch, generate) {
+    this.id = roomId;
+    this.ch = ch;
+    this.generate = generate;
+    const cur = this.room.current;
+    if (cur && cur.ch === ch) seen.add(cur.puzzle.key);
+    else this.deal();
+  }
+  get room() {
+    return store.state.rooms[this.id];
+  }
+  get cur() {
+    return this.room.current;
+  }
+  get index() {
+    return this.room.solved[this.ch];
+  }
+  // A new puzzle: a missed one from an earlier day once per round, else a fresh one.
+  deal(similarTo = null) {
+    const room = this.room;
+    const lv = playLevel(room.match);
+    let puzzle = null;
+    if (!similarTo && this.index === 1) {
+      const i = room.due.findIndex((d) => d.puzzle.ch === this.ch && d.session < store.state.session && d.puzzle.lv <= lv && !seen.has(d.puzzle.key));
+      if (i >= 0) puzzle = room.due.splice(i, 1)[0].puzzle;
+    }
+    for (let i = 0; !puzzle; i++) {
+      const p = this.generate(this.ch, lv, newSeed(), this.index);
+      if ((!seen.has(p.key) && (!similarTo || p.kind === similarTo.kind)) || i > 300) puzzle = p;
+    }
+    seen.add(puzzle.key);
+    room.current = { ch: this.ch, puzzle, misses: 0, help: 0, kinds: [] };
+    store.save();
+    return puzzle;
+  }
+  // Both a miss and a hint move the help one stage on: 1 look here, 2 first step, 3 whole solution.
+  miss(kind) {
+    this.cur.misses++;
+    if (!this.cur.kinds.includes(kind)) this.cur.kinds.push(kind);
+    return this.hint();
+  }
+  hint() {
+    this.cur.help = Math.min(3, this.cur.help + 1);
+    store.save();
+    return this.cur.help;
+  }
+  finish(shown) {
+    const { puzzle, misses, help, kinds } = this.cur;
+    const first = !shown && misses === 0 && help < 2;
+    const room = this.room;
+    room.match = record(room.match, { first, shown });
+    store.log({ r: this.id, ch: this.ch, lv: puzzle.lv, k: puzzle.key, first, shown, kinds });
+    room.due = room.due.filter((d) => d.puzzle.key !== puzzle.key);
+    if (!first) room.due.push({ puzzle, session: store.state.session });
+    if (room.due.length > 30) room.due.shift();
+  }
+  // The whole solution was shown: a similar new puzzle takes its place.
+  shown() {
+    const old = this.cur.puzzle;
+    this.finish(true);
+    return this.deal(old);
+  }
+  // Returns { done, scale, item }: chamber finished, scale just earned, cosmetic just earned.
+  solved() {
+    const had = store.hasScale(this.id);
+    this.finish(false);
+    const room = this.room;
+    room.solved[this.ch]++;
+    room.current = null;
+    const out = { done: false, scale: false, item: false };
+    if (room.solved[this.ch] >= PUZZLES_PER_CHAMBER) {
+      room.solved[this.ch] = 0;
+      room.wins[this.ch]++;
+      out.done = true;
+      out.scale = !had && store.hasScale(this.id);
+      const item = this.id + "-treasure";
+      if (this.ch === "treasure" && !store.state.items.includes(item)) {
+        store.state.items.push(item);
+        out.item = true;
+      }
+    }
+    store.save();
+    return out;
+  }
+}

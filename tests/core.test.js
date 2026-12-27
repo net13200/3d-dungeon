@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { newMatch, playLevel, record, setLevel } from "../js/match.js";
+import { findPath, free } from "../js/path.js";
+import { blank, repair, state, importData, exportData, hasScale, isOpen } from "../js/store.js";
+import { GAME_NAME } from "../js/config.js";
+
+const run = (m, list) => list.reduce((x, c) => record(x, { first: c === "1", shown: c === "S" }), m);
+
+test("level goes up after five first tries in a row, and stops at the top", () => {
+  assert.equal(run(newMatch(2), [..."1111"]).level, 2);
+  assert.equal(run(newMatch(2), [..."11111"]).level, 3);
+  assert.equal(run(newMatch(2), [..."1111011111"]).level, 3);
+  assert.equal(run(newMatch(4), [..."1111111111"]).level, 4);
+});
+
+test("two full solutions in a row give one easier puzzle, then back up", () => {
+  let m = run(newMatch(3), [..."SS"]);
+  assert.equal(playLevel(m), 2);
+  assert.equal(m.level, 3);
+  m = run(m, ["0"]);
+  assert.equal(playLevel(m), 3);
+  assert.equal(playLevel(run(newMatch(1), [..."SS"])), 1);
+  assert.equal(playLevel(run(newMatch(3), [..."S0S"])), 3);
+});
+
+test("a level that stays too hard goes down; a parent's fixed level never moves", () => {
+  assert.equal(run(newMatch(3), [..."0100100101"]).level, 2);
+  assert.equal(run(newMatch(3), [..."0110110101"]).level, 3);
+  const fixed = { ...newMatch(3), auto: false };
+  assert.equal(run(fixed, [..."11111111"]).level, 3);
+  assert.equal(playLevel(run(fixed, [..."SSSS"])), 3);
+  assert.equal(setLevel(fixed, 9).level, 4);
+  assert.equal(setLevel(fixed, 1).auto, false);
+});
+
+test("matching settles near 60–80% first tries for children of different skill", () => {
+  let seed = 1;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Chance of a first try falls as the level passes the child's skill.
+  for (const skill of [1.8, 2.5, 3.2]) {
+    let m = newMatch(2);
+    let ok = 0;
+    for (let i = 0; i < 4000; i++) {
+      const pr = 1 / (1 + Math.exp((playLevel(m) - skill) * 1.6 - 0.8));
+      const first = rand() < pr;
+      ok += first;
+      m = record(m, { first, shown: !first && rand() < 0.3 });
+    }
+    const rate = ok / 4000;
+    assert.ok(rate > 0.5 && rate < 0.85, `skill ${skill}: ${rate}`);
+  }
+});
+
+test("paths go around things and end where they should", () => {
+  const area = { inside: (x, z) => Math.hypot(x, z) < 10, blocks: [{ x: 0, z: 0, r: 2.5 }] };
+  const path = findPath(area, { x: 0, z: 6 }, { x: 0, z: -6 });
+  assert.deepEqual(path.at(-1), { x: 0, z: -6 });
+  let at = { x: 0, z: 6 };
+  for (const p of path) {
+    for (let i = 0; i <= 20; i++) assert.ok(free(area, at.x + ((p.x - at.x) * i) / 20, at.z + ((p.z - at.z) * i) / 20));
+    at = p;
+  }
+  const out = findPath(area, { x: 0, z: 6 }, { x: 30, z: 0 }).at(-1);
+  assert.ok(free(area, out.x, out.z) && out.x > 8);
+  assert.ok(findPath(area, { x: 0, z: 6 }, { x: 0, z: 0 }).length);
+});
+
+test("saves are repaired, exported and imported", () => {
+  assert.throws(() => repair({ hello: 1 }));
+  assert.throws(() => importData("not json"));
+  const s = blank();
+  s.child = { name: "x".repeat(50), gender: "?" };
+  s.rooms.vault.wins.door = 1;
+  delete s.rooms.stairs;
+  delete s.settings.music;
+  importData(JSON.stringify(s));
+  assert.equal(state.child.name.length, 20);
+  assert.equal(state.settings.music, true);
+  assert.ok(state.rooms.stairs.match.level);
+  assert.equal(hasScale("vault"), false);
+  assert.ok(isOpen("vault", "twist") && !isOpen("vault", "treasure"));
+  assert.equal(JSON.parse(exportData()).rooms.vault.wins.door, 1);
+});
+
+test("the offline list holds every file the game needs, and the title is the same everywhere", () => {
+  const sw = readFileSync("sw.js", "utf8");
+  const shell = [...sw.matchAll(/^\s+"([^"]+)",$/gm)].map((m) => m[1]).filter((f) => f !== "./");
+  shell.forEach((f) => assert.ok(existsSync(f), "missing file " + f));
+  for (const dir of ["js", "puzzles", "rooms", "css", "fonts"]) for (const f of readdirSync(dir)) assert.ok(shell.includes(`${dir}/${f}`), `not cached: ${dir}/${f}`);
+  assert.ok(readFileSync("index.html", "utf8").includes(`<title>${GAME_NAME}</title>`));
+  assert.equal(JSON.parse(readFileSync("manifest.webmanifest", "utf8")).name, GAME_NAME);
+});
+
+test("the review file is up to date, and every spoken phrase has niqqud in both genders", async () => {
+  const { review } = await import("../tools/review.mjs");
+  assert.equal(readFileSync("CONTENT-REVIEW.md", "utf8"), review(), "run node tools/review.mjs");
+  const { PHRASES, piece } = await import("../js/phrases.js");
+  for (const k of Object.keys(PHRASES)) for (const g of ["m", "f"]) assert.match(piece(k, g).text, /[\u05B0-\u05BC]/, k);
+  // Every phrase the code asks for exists.
+  const code = ["js/app.js", "rooms/vault.js"].map((f) => readFileSync(f, "utf8")).join("\n");
+  for (const [, k] of code.matchAll(/speak\("(\w+)"[,)]/g)) assert.ok(PHRASES[k], k);
+});

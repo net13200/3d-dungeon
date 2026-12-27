@@ -1,0 +1,291 @@
+/* Browser test with real touches: node tests/e2e.mjs [chromium|webkit] [WxH] [1|2]
+ * Part 1: first visit, playing, three misses, reload, lost graphics.
+ * Part 2: offline, two chambers, the scale, the parents' area.
+ * Needs Playwright (with that browser) and nothing else; serves the folder itself.
+ * Screenshots go to tests/shots/. */
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+let pw;
+try {
+  pw = require("playwright");
+} catch (_) {
+  pw = createRequire("/opt/node-tools/node_modules/")("playwright");
+}
+const [engineName = "chromium", dims = "390x844", partNo = "1"] = process.argv.slice(2);
+const [width, height] = dims.split("x").map(Number);
+const root = new URL("..", import.meta.url).pathname;
+const shots = join(root, "tests/shots");
+await mkdir(shots, { recursive: true });
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+const server = createServer(async (q, r) => {
+  try {
+    const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/\/$/, "/index.html");
+    const body = await readFile(join(root, p));
+    r.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream" }).end(body);
+  } catch (_) {
+    r.writeHead(404).end();
+  }
+});
+await new Promise((ok) => server.listen(0, ok));
+const url = `http://localhost:${server.address().port}/?debug&fast`;
+
+const browser = await pw[engineName].launch(engineName === "chromium" ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {});
+const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: "reduce", locale: "he-IL" });
+const page = await ctx.newPage();
+const errors = [];
+const outside = [];
+page.on("pageerror", (e) => errors.push(String(e.stack || e)));
+page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+page.on("request", (q) => !/^(http:\/\/localhost|data:|blob:)/.test(q.url()) && outside.push(q.url()));
+
+const shot = (n) => page.screenshot({ path: join(shots, `${engineName}-${dims}-${n}.png`) });
+const G = (f, a) => page.evaluate(f, a);
+const ready = () => page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 30000 });
+const until = (f, a, t = 30000) => page.waitForFunction(f, a, { timeout: t });
+// The middle of a thing on the screen, checked to be the thing a finger would hit there.
+const spot = (id) =>
+  G((id) => {
+    const e = dungeon.engine;
+    const t = e.viewNow().targets.find((x) => x.id === id);
+    const s = e.screenOf(t.pos);
+    return { ...s, hit: e.pick(s.x, s.y)?.id };
+  }, id);
+async function tap(id) {
+  const s = await spot(id);
+  assert.equal(s.hit, id, `a tap on ${id} lands on ${s.hit}`);
+  assert.ok(s.x > 0 && s.x < width && s.y > 0 && s.y < height, `${id} is on the screen`);
+  await page.touchscreen.tap(s.x, s.y);
+  await page.waitForTimeout(60);
+}
+const vault = () => G(() => {
+  const v = dungeon.engine.viewNow();
+  return { puzzle: v.p, floor: v.table.floor, scale: v.table.scale, dial: v.dial, busy: v.busy, index: v.session.index, help: v.session.cur?.help };
+});
+const free = () => until(() => dungeon.engine.viewNow().p && !dungeon.engine.viewNow().busy, null, 60000);
+async function dial(n) {
+  const want = [n % 10, Math.floor(n / 10) % 10, Math.floor(n / 100)];
+  for (let i = 0; i < 3; i++) {
+    const now = (await vault()).dial[i];
+    const up = (want[i] - now + 10) % 10;
+    for (let k = 0; k < Math.min(up, 10 - up); k++) await tap((up <= 5 ? "up" : "down") + i);
+  }
+  assert.deepEqual((await vault()).dial, want);
+}
+
+const steps = [];
+const step = (n) => (steps.push(n), console.log(`  ${engineName} ${dims}: ${n}`));
+try {
+  if (partNo === "1") {
+  // First visit: splash, set-up by a parent, title.
+  await page.goto(url);
+  await ready();
+  await page.locator("#splash").click({ timeout: 3000 }).catch(() => {});
+  await page.waitForSelector("#splash", { state: "detached" });
+  await page.fill("#name", "נועם");
+  await shot("1-setup");
+  await page.click("#setup .btn");
+  await page.waitForTimeout(300);
+  await shot("2-title");
+  await page.click("#play");
+  await page.waitForTimeout(700);
+  await shot("3-hub");
+  step("set-up and hub");
+
+  await tap("vault");
+  await until(() => dungeon.engine.viewNow().doors?.door, null, 20000);
+  await page.waitForTimeout(700);
+  await shot("4-hall");
+  await tap("door");
+  await until(() => dungeon.engine.viewNow().p, null, 20000);
+  await free();
+  await page.waitForTimeout(1500);
+  await shot("5-vault");
+  step("walked to the first chamber");
+
+  // Every touch target is at least 56 px, measured on its box.
+  const small = await G(() => {
+    const e = dungeon.engine;
+    return e.viewNow().targets.filter((t) => !t.off?.()).map((t) => {
+      const c = [-1, 1].map((k) => e.screenOf(t.pos.clone().setX(t.pos.x + (k * t.size.x) / 2)));
+      const d = [-1, 1].map((k) => e.screenOf(t.pos.clone().setZ(t.pos.z + (k * t.size.z) / 2)));
+      return [t.id, Math.round(Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y)), Math.round(Math.hypot(d[1].x - d[0].x, d[1].y - d[0].y))];
+    }).filter(([, a, b]) => Math.min(a, b) < 56);
+  });
+  assert.deepEqual(small, [], "small targets");
+
+  // Puzzle 1 with treasure: break through the zero, drag one piece, tap the others.
+  let v = await vault();
+  const start = v.floor.slice();
+  await tap("floor2");
+  await tap("floor1");
+  v = await vault();
+  assert.deepEqual(v.floor, [start[0] + 10, 9, start[2] - 1]);
+  const a = await spot("floor0");
+  const b = await spot("tray0");
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.up();
+  v = await vault();
+  assert.equal(v.scale[0], 1, "a dragged coin lands in the tray");
+  const need = [v.puzzle.nums[1] % 10, Math.floor(v.puzzle.nums[1] / 10) % 10, Math.floor(v.puzzle.nums[1] / 100)];
+  for (let i = 0; i < 3; i++) for (let k = i ? 0 : 1; k < need[i]; k++) await tap("tray" + i);
+  v = await vault();
+  assert.equal(v.floor[0] + v.floor[1] * 10 + v.floor[2] * 100, v.puzzle.answer);
+  await page.waitForTimeout(900);
+  await dial(v.puzzle.answer);
+  await page.waitForTimeout(400);
+  await shot("6-paid");
+  await tap("wheel");
+  await until(() => dungeon.engine.viewNow().session.index === 1);
+  await free();
+  step("solved with treasure (tap and drag)");
+
+  // Puzzle 2: three misses. Point, first step, whole solution, then a new riddle.
+  const old = (await vault()).puzzle;
+  await dial(1);
+  await tap("wheel");
+  await until(() => dungeon.engine.viewNow().session.cur.help === 1);
+  await free();
+  await page.waitForTimeout(500);
+  await shot("7-miss1");
+  await tap("wheel");
+  await until(() => dungeon.engine.viewNow().session.cur.help === 2);
+  await free();
+  assert.notDeepEqual((await vault()).floor, null);
+  // The helper's step must leave him in the middle of a solvable riddle.
+  await tap("wheel");
+  await page.waitForTimeout(6000);
+  await shot("8-solution");
+  await until((k) => dungeon.engine.viewNow().p.key !== k, old.key, 90000);
+  await free();
+  v = await vault();
+  assert.equal(v.index, 1, "a shown puzzle does not count");
+  step("three misses");
+
+  // Progress and the riddle on the table survive a reload; then the graphics context is lost.
+  await page.reload();
+  await ready();
+  await page.locator("#splash").click({ timeout: 3000 }).catch(() => {});
+  await page.waitForSelector("#splash", { state: "detached" });
+  await page.click("#play");
+  await G(() => dungeon.chamber("vault", "door"));
+  await until(() => dungeon.engine.viewNow().p);
+  await free();
+  const w = await vault();
+  assert.equal(w.index, 1);
+  assert.equal(w.puzzle.key, v.puzzle.key);
+  const lost = await G(async () => {
+    const x = dungeon.engine.renderer.getContext().getExtension("WEBGL_lose_context");
+    if (!x) return false;
+    x.loseContext();
+    await new Promise((r) => setTimeout(r, 400));
+    x.restoreContext();
+    await new Promise((r) => setTimeout(r, 900));
+    return !dungeon.engine.renderer.getContext().isContextLost();
+  });
+  assert.ok(lost, "graphics come back");
+  await shot("9-restored");
+  step("reload and lost graphics");
+
+  } else {
+  // A chamber by head, offline. The door opens and leads back to the hall.
+  await page.goto(url);
+  await ready();
+  await G(() => {
+    dungeon.store.state.child = { name: "נועה", gender: "f" };
+    dungeon.store.state.rooms.vault.solved.door = 1;
+    dungeon.store.save();
+  });
+  await G(() => navigator.serviceWorker?.ready.then(() => 1)).catch(() => {});
+  await page.waitForTimeout(800);
+  if (engineName === "chromium") await ctx.setOffline(true);
+  else await new Promise((r) => (server.close(r), server.closeAllConnections())); // WebKit: take the server away
+  await page.reload();
+  await ready();
+  await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });
+  await page.click("#play");
+  await G(() => dungeon.chamber("vault", "door"));
+  await until(() => dungeon.engine.viewNow().p);
+  for (let k = 0; k < 2; k++) {
+    await free();
+    const at = await vault();
+    await dial(at.puzzle.answer);
+    await tap("wheel");
+    if (k === 0) await until((i) => dungeon.engine.viewNow().session.index > i, at.index);
+  }
+  await until(() => dungeon.engine.viewNow().doors?.twist);
+  assert.equal(await G(() => dungeon.store.state.rooms.vault.wins.door), 1);
+  step("offline, first door open");
+
+  // The second chamber earns the scale and wakes the hub.
+  await page.waitForTimeout(500);
+  await tap("twist");
+  await until(() => dungeon.engine.viewNow().p);
+  for (let k = 0; k < 3; k++) {
+    await free();
+    const at = await vault();
+    if (at.puzzle.kind === "add") {
+      for (const i of [0, 1, 2]) if ((await vault()).scale[i]) await tap("tray" + i);
+      await page.waitForTimeout(700);
+      await shot("10-add");
+      for (const i of [0, 1]) await tap("star" + i);
+      const f = (await vault()).floor;
+      assert.equal(f[0] + f[1] * 10 + f[2] * 100, at.puzzle.answer);
+      assert.ok(f.every((n) => n < 10));
+    }
+    await dial(at.puzzle.answer);
+    await tap("wheel");
+    if (k < 2) await until((i) => dungeon.engine.viewNow().session.index > i, at.index);
+  }
+  await until(() => dungeon.engine.viewNow().friends?.length === 1);
+  await page.waitForTimeout(900);
+  await shot("11-hub-awake");
+  assert.ok(await G(() => dungeon.store.hasScale("vault")));
+  step("scale earned, hub awake");
+
+  // The parents' area: long press and a multiplication.
+  await page.waitForTimeout(500);
+  await page.click("#b-home");
+  const lock = await page.locator("#lock").boundingBox();
+  await page.mouse.move(lock.x + 28, lock.y + 28);
+  await page.mouse.down();
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  const [m, n] = (await page.textContent(".gate .q")).match(/\d+/g).map(Number);
+  for (const c of String(m * n)) await page.click(`[data-k="${c}"]`);
+  await page.click('[data-k="✓"]');
+  await page.click('[data-lv="4"]');
+  await page.waitForTimeout(200);
+  await shot("12-parents");
+  assert.equal(await G(() => dungeon.store.state.rooms.vault.match.level), 4);
+  await page.click("#close");
+  await G(() => dungeon.chamber("vault", "treasure"));
+  await until(() => dungeon.engine.viewNow().p);
+  await page.click("#play").catch(() => {});
+  await free();
+  await page.waitForTimeout(1200);
+  assert.equal((await vault()).puzzle.lv, 4);
+  await shot("13-treasure");
+  const calls = await G(() => dungeon.engine.stats().calls);
+  assert.ok(calls < 150, `${calls} draw calls`);
+  step(`parents' area and level 4 (${calls} draw calls)`);
+
+  }
+  assert.deepEqual(outside, [], "requests to other sites");
+  assert.deepEqual(errors.filter((e) => !/WebGL|GPU stall|Failed to load resource|CONTEXT_LOST/i.test(e)), []);
+  console.log(`ok ${engineName} ${dims} part ${partNo}`);
+} catch (e) {
+  await shot("failed").catch(() => {});
+  console.log(`FAILED ${engineName} ${dims} after "${steps.at(-1)}":`, e.message, errors.slice(0, 3));
+  process.exitCode = 1;
+}
+await browser.close();
+server.close();
