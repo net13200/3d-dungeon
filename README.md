@@ -34,12 +34,19 @@ The rules are in `js/match.js`:
 
 Even level 1 of the door always borrows through zero.
 
+## The sign at the doors
+
+Inside a room, nothing glows: a written sign tells which of the three doors opens. Neither of its two sentences is enough alone, and a wrong door brings a new sign and new doors, so reading is quicker than guessing. It is not read aloud until he has tried twice or asked for help. The right door always leads to the next chamber.
+
+It has its own four levels, matched separately from the arithmetic (`puzzles/sign.js`): 1 with niqqud, 2 without niqqud and with a "not", 3 with one sentence that compares doors, 4 with two.
+
 ## Files
 
 | Path | What |
 | --- | --- |
 | `js/config.js` | Name, rooms, limits. The title also stands in `index.html` and `manifest.webmanifest`; a test compares them |
 | `puzzles/vault.js` | Puzzles, treasure moves, mistakes, hints. Pure and seedable |
+| `puzzles/sign.js` | The door riddles |
 | `rooms/` | `hub`, `hall` (a room's three doors), `vault` (the puzzle), `walk` (moving around) |
 | `js/match.js`, `js/session.js` | Difficulty matching; which puzzle is next and what is remembered |
 | `js/store.js` | Saving, repair of old saves, backup |

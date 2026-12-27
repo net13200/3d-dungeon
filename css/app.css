@@ -191,6 +191,7 @@ legend { padding: 0; margin-bottom: 4px; }
 .seg { display: flex; gap: 8px; margin: 6px 0; }
 .seg button { flex: 1; min-height: 50px; border-radius: 14px; background: #efe6f8; font-weight: 800; }
 .seg button[aria-pressed="true"] { background: #5b4a8a; color: #fff; }
+.seg small { display: block; font-size: 12px; font-weight: 600; }
 .switch { display: flex; align-items: center; gap: 12px; min-height: 50px; }
 .switch input { width: 26px; height: 26px; accent-color: var(--leaf); }
 .card table { width: 100%; border-collapse: collapse; font-size: 15px; }

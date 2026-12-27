@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { newMatch, playLevel, record, setLevel } from "../js/match.js";
 import { findPath, free } from "../js/path.js";
-import { blank, repair, state, importData, exportData, hasScale, isOpen } from "../js/store.js";
+import { blank, repair, state, importData, exportData, hasScale } from "../js/store.js";
 import { GAME_NAME } from "../js/config.js";
 
 const run = (m, list) => list.reduce((x, c) => record(x, { first: c === "1", shown: c === "S" }), m);
@@ -80,7 +80,7 @@ test("saves are repaired, exported and imported", () => {
   assert.equal(state.settings.music, true);
   assert.ok(state.rooms.stairs.match.level);
   assert.equal(hasScale("vault"), false);
-  assert.ok(isOpen("vault", "twist") && !isOpen("vault", "treasure"));
+  assert.equal(state.sign.level, 2);
   assert.equal(JSON.parse(exportData()).rooms.vault.wins.door, 1);
 });
 

@@ -67,6 +67,7 @@ const vault = () => G(() => {
   const v = dungeon.engine.viewNow();
   return { puzzle: v.p, floor: v.table.floor, scale: v.table.scale, dial: v.dial, busy: v.busy, index: v.session.index, help: v.session.cur?.help };
 });
+const answer = () => G(() => ({ i: dungeon.sign().answer, key: dungeon.sign().key }));
 const free = () => until(() => dungeon.engine.viewNow().p && !dungeon.engine.viewNow().busy, null, 60000);
 async function dial(n) {
   const want = [n % 10, Math.floor(n / 10) % 10, Math.floor(n / 100)];
@@ -98,10 +99,17 @@ try {
   step("set-up and hub");
 
   await tap("vault");
-  await until(() => dungeon.engine.viewNow().doors?.door, null, 20000);
+  await until(() => dungeon.engine.viewNow().doors?.length === 3 && dungeon.engine.viewNow().board, null, 20000);
   await page.waitForTimeout(700);
   await shot("4-hall");
-  await tap("door");
+  // A wrong door brings a new sign; the one the sign means opens.
+  const before = await answer();
+  await tap("door" + ((before.i + 1) % 3));
+  await until((k) => window.dungeon.sign().key !== k, before.key);
+  await until(() => !dungeon.engine.viewNow().busy);
+  await page.waitForTimeout(600);
+  await shot("4b-hall-again");
+  await tap("door" + (await answer()).i);
   await until(() => dungeon.engine.viewNow().p, null, 20000);
   await free();
   await page.waitForTimeout(1500);
@@ -221,13 +229,13 @@ try {
     await tap("wheel");
     if (k === 0) await until((i) => dungeon.engine.viewNow().session.index > i, at.index);
   }
-  await until(() => dungeon.engine.viewNow().doors?.twist);
+  await until(() => dungeon.engine.viewNow().doors?.length === 3 && dungeon.engine.viewNow().board && !dungeon.engine.viewNow().p);
   assert.equal(await G(() => dungeon.store.state.rooms.vault.wins.door), 1);
   step("offline, first door open");
 
   // The second chamber earns the scale and wakes the hub.
   await page.waitForTimeout(500);
-  await tap("twist");
+  await tap("door" + (await answer()).i);
   await until(() => dungeon.engine.viewNow().p);
   for (let k = 0; k < 3; k++) {
     await free();

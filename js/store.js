@@ -1,5 +1,5 @@
 /* Everything is saved on this device only, under one versioned key. */
-import { SAVE_KEY, ROOMS, CHAMBERS, START_LEVEL } from "./config.js";
+import { SAVE_KEY, ROOMS, START_LEVEL } from "./config.js";
 import { newMatch } from "./match.js";
 
 const LOG_MAX = 2000;
@@ -21,6 +21,7 @@ export function blank() {
     met: {}, // first-time explanations already heard
     items: [], // cosmetics
     rooms: Object.fromEntries(ROOMS.map((r) => [r.id, newRoom()])),
+    sign: newMatch(), // reading the sign in the halls has a level of its own
     log: [], // { r, ch, lv, k, first, shown, kinds, ts }
   };
 }
@@ -32,6 +33,7 @@ export function repair(s) {
   const out = { ...b, ...s, settings: { ...b.settings, ...s.settings } };
   if (!Array.isArray(out.log)) out.log = [];
   if (!Array.isArray(out.items)) out.items = [];
+  out.sign = { ...b.sign, ...s.sign };
   out.met = out.met && typeof out.met === "object" ? out.met : {};
   out.rooms = {};
   for (const r of ROOMS) {
@@ -81,10 +83,6 @@ export function log(entry) {
 }
 
 export const hasScale = (id) => state.rooms[id].wins.door > 0 && state.rooms[id].wins.twist > 0;
-export const isOpen = (id, ch) => {
-  const i = CHAMBERS.indexOf(ch);
-  return i === 0 || state.settings.openAll || state.rooms[id].wins[CHAMBERS[i - 1]] > 0;
-};
 
 export const exportData = () => JSON.stringify(state, null, 1);
 export function importData(text) {

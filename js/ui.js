@@ -196,6 +196,11 @@ export function parents({ onClose, onChange }) {
       <table>${CHAMBERS.map((c) => `<tr><th>${CH_NAME[c]}</th><td>${LEVELS[c][m.level - 1].d}</td><td><bdi dir="ltr">${LEVELS[c][m.level - 1].ex}</bdi></td></tr>`).join("")}</table>
       <label class="switch"><input type="checkbox" data-auto="${r.id}" ${m.auto ? "checked" : ""}/> להתאים את הרמה אוטומטית</label></section>`;
   }).join("");
+  const sg = store.summary("sign");
+  const signs = `<section><h3>קריאת השלט</h3>
+      <p>בכניסה לכל תא קוראים שלט ומוצאים את הדלת הנכונה. ${sg.total ? `בניסיון הראשון: <b>${sg.first}%</b> (מתוך ${sg.window} האחרונים).` : ""}</p>
+      <div class="seg" role="group">${["עם ניקוד", "בלי ניקוד", "השוואה", "שתי השוואות"].map((d, i) => `<button data-sign="${i + 1}" aria-pressed="${i + 1 === st.sign.level}">${i + 1}<small>${d}</small></button>`).join("")}</div>
+      <label class="switch"><input type="checkbox" id="autosign" ${st.sign.auto ? "checked" : ""}/> להתאים את הרמה אוטומטית</label></section>`;
   const voice = audio.hasHebrewVoice()
     ? `<p>קול עברי: <bdi>${esc(audio.voiceName())}</bdi></p>`
     : `<p class="warn">לא נמצא קול עברי במכשיר, ולכן ההנחיות מופיעות ככתוב עם ניקוד ותמונה.<br>באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← עברית. אחר כך פותחים את המשחק מחדש.</p>`;
@@ -207,13 +212,14 @@ export function parents({ onClose, onChange }) {
        <label>שם<input id="name" maxlength="20" value="${esc(st.child?.name || "")}"/></label>
        <div class="seg"><button data-g="m" aria-pressed="${st.child?.gender !== "f"}">בן</button><button data-g="f" aria-pressed="${st.child?.gender === "f"}">בת</button></div></section>
      ${rooms}
+     ${signs}
      <section><h3>קול</h3>${voice}
        <label>מהירות<input id="rate" type="range" min="0.6" max="1.1" step="0.05" value="${st.settings.rate}"/></label>
        <button class="btn ghost" id="try">להשמיע דוגמה</button>
        <label class="switch"><input type="checkbox" id="caps" ${st.settings.captions ? "checked" : ""}/> להציג תמיד גם כתוביות</label>
        ${left ? `<p class="small">${left} משפטים חדשים עוד לא נבדקו (CONTENT-REVIEW.md).</p>` : ""}</section>
      <section><h3>פתיחה וגיבוי</h3>
-       <label class="switch"><input type="checkbox" id="openall" ${st.settings.openAll ? "checked" : ""}/> לפתוח את כל התאים בחדרים</label>
+       <label class="switch"><input type="checkbox" id="openall" ${st.settings.openAll ? "checked" : ""}/> לבחור תא חופשי בחדרים (בלי שלט)</label>
        <div class="row"><button class="btn ghost" id="export">שמירת גיבוי</button><label class="btn ghost">טעינת גיבוי<input id="import" type="file" accept="application/json,.json" hidden/></label></div>
        <p id="note" role="status"></p>
        <button class="btn danger" id="reset">מחיקת כל ההתקדמות</button></section></div>`,
@@ -241,6 +247,8 @@ export function parents({ onClose, onChange }) {
       })
   );
   $$("[data-auto]").forEach((b) => (b.onchange = () => ((st.rooms[b.dataset.auto].match.auto = b.checked), saved())));
+  $$("[data-sign]").forEach((b) => (b.onclick = () => ((st.sign = setLevel(st.sign, Number(b.dataset.sign))), saved(), again())));
+  $("#autosign").onchange = (e) => ((st.sign.auto = e.target.checked), saved());
   $("#rate").onchange = (e) => ((st.settings.rate = Number(e.target.value)), saved());
   $("#try").onclick = () => {
     audio.unlock();
