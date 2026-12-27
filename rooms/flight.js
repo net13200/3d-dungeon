@@ -5,13 +5,14 @@ import * as THREE from "three";
 import { GreatDragon } from "../js/dragon.js";
 import { Hero, Hatchling } from "../js/actors.js";
 import { reduced } from "../js/engine.js";
-import { mesh, glowing, part, halo, box, cyl, cone, ico, star } from "../js/kit.js";
+import { KIND } from "../js/surface.js";
+import { fadeDown, mesh, glowing, part, halo, cube as box, cyl, cone, ico, star } from "../js/kit.js";
 import { rng } from "../js/rng.js";
 import { sfx } from "../js/audio.js";
 
 const PI = Math.PI;
 const T = 170; // side of the world tile
-const SKY = "#8fc7f2";
+const SKY = "#c3dff0"; // the mist far away
 const LOW = 9;
 const wrap = (v) => ((((v + T / 2) % T) + T) % T) - T / 2;
 
@@ -22,12 +23,21 @@ function kingdom() {
   const r = rng(77);
   const g = [];
   const lights = [];
-  g.push(part(new THREE.PlaneGeometry(T, T), "#7cc070", [0, 0, 0], [-PI / 2, 0, 0]));
+  // Meadows in several greens. The colours meet where the tile repeats.
+  const grass = part(new THREE.PlaneGeometry(T, T, 36, 36), "#ffffff", [0, 0, 0], [-PI / 2, 0, 0]);
+  const [gp, gc, ink] = [grass.attributes.position, grass.attributes.color, new THREE.Color()];
+  const w = (PI * 2) / T;
+  for (let i = 0; i < gp.count; i++) {
+    const [x, z] = [gp.getX(i), gp.getZ(i)];
+    const k = Math.sin(x * w * 3 + Math.sin(z * w * 2) * 1.6) * Math.cos(z * w * 4 + Math.sin(x * w * 2)) * 0.5 + 0.5;
+    ink.set("#5fae5e").lerp(new THREE.Color("#a5cf6c"), k).toArray(gc.array, i * 3);
+  }
+  g.push(grass);
   const near = (x, z, d) => PEAKS.some((p) => Math.hypot(wrap(x - p.x), wrap(z - p.z)) < p.r + d);
   // Lakes lie flat, so they may cross nothing but grass.
   const lakes = [[-48, 34, 17], [44, -50, 14], [58, 48, 11]];
   lakes.forEach(([x, z, k]) => {
-    g.push(part(cyl(k + 1.6, k + 1.6, 0.1, 18), "#f0dca0", [x, 0.06, z], [0, 0, 0], [1.15, 1, 0.9]), part(cyl(k, k, 0.12, 18), "#58aee8", [x, 0.12, z], [0, 0, 0], [1.15, 1, 0.9]));
+    g.push(part(cyl(k + 1.6, k + 1.6, 0.1, 18), "#f0dca0", [x, 0.06, z], [0, 0, 0], [1.15, 1, 0.9]), part(cyl(k, k, 0.12, 18), "#4f9fdc", [x, 0.12, z], [0, 0, 0], [1.15, 1, 0.9], KIND.water));
     g.push(part(cone(1.1, 2.2, 3), "#ffffff", [x + 3, 1.7, z], [0, 0.6, 0], [1, 1, 0.2]), part(box(2.4, 0.5, 1), "#c26a3f", [x + 3, 0.4, z], [0, 0.6, 0]));
   });
   // Mountains with snow.
@@ -63,8 +73,8 @@ function kingdom() {
     const wet = lakes.some(([a, b, k]) => Math.hypot((x - a) / 1.15, (z - b) / 0.9) < k + 3);
     if (wet || near(x, z, 2) || Math.abs(x) < 8 || (Math.abs(x - 20) < 15 && Math.abs(z - 16) < 12) || (Math.abs(x + 23) < 14 && Math.abs(z - 46) < 13) || (Math.abs(x - 58) < 15 && Math.abs(z - 4) < 13)) continue;
     const s = 0.8 + r.next() * 0.9;
-    if (i % 3) g.push(part(cone(1.5 * s, 4 * s, 5), i % 2 ? "#3f9a5c" : "#338a58", [x, 2.5 * s, z]));
-    else g.push(part(cyl(0.25 * s, 0.35 * s, 1.6 * s, 4), "#8a5a34", [x, 0.8 * s, z]), part(ico(1.5 * s, 0), ["#58b060", "#f0a0b8", "#7cc45a"][i % 9 === 0 ? 1 : i % 2 ? 0 : 2], [x, 2.5 * s, z]));
+    if (i % 3) g.push(...[0, 1].map((j) => fadeDown(part(new THREE.ConeGeometry((1.6 - j * 0.5) * s, 2.9 * s, 8), i % 2 ? "#3f9a5c" : "#338a58", [x, (2 + j * 1.5) * s, z]), 0.55)));
+    else g.push(part(cyl(0.25 * s, 0.35 * s, 1.6 * s, 4), "#8a5a34", [x, 0.8 * s, z]), fadeDown(part(new THREE.IcosahedronGeometry(1.5 * s, 1), ["#58b060", "#f0a0b8", "#7cc45a"][i % 9 === 0 ? 1 : i % 2 ? 0 : 2], [x, 2.5 * s, z], [0, 0, 0], 1, KIND.soft), 0.55));
   }
   return { land: mesh(g, { cast: false, receive: false }).geometry, lights: glowing(lights).geometry };
 }
@@ -78,15 +88,34 @@ const ground = (x, z) => {
   return h;
 };
 
+// Deep blue above, warm mist at the horizon. It hangs still behind everything.
+function sky() {
+  const c = document.createElement("canvas");
+  c.width = 8;
+  c.height = 256;
+  const g = c.getContext("2d");
+  const d = g.createLinearGradient(0, 0, 0, 256);
+  d.addColorStop(0, "#5fa8ea");
+  d.addColorStop(0.3, "#a5d3f5");
+  d.addColorStop(0.5, "#fbe8cf");
+  d.addColorStop(1, "#cfe6ef");
+  g.fillStyle = d;
+  g.fillRect(0, 0, 8, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class Flight {
   constructor() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(SKY);
+    this.scene.background = sky();
+    this.mirror = 0.45;
     this.scene.fog = new THREE.Fog(SKY, 45, 150);
     this.targets = [];
     this.busy = false;
-    this.scene.add(new THREE.HemisphereLight("#ffffff", "#8fae7a", 2.1));
-    const sun = new THREE.DirectionalLight("#ffe6b8", 2.2);
+    this.scene.add(new THREE.HemisphereLight("#dcecff", "#8fae7a", 1.5));
+    const sun = new THREE.DirectionalLight("#ffe2b0", 2.9);
     sun.position.set(-20, 40, 25);
     this.scene.add(sun);
     PEAKS.length = 0;
@@ -129,6 +158,10 @@ export class Flight {
     this.scene.add(this.craft);
     this.sparkle = halo("#fff2a0", 6, 0);
     this.scene.add(this.sparkle);
+    // His shadow on the land below: it shows how high he is.
+    this.shade = new THREE.Mesh(new THREE.CircleGeometry(4.6, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: "#1f4a3a", transparent: true, opacity: 0.22, depthWrite: false }));
+    this.shade.scale.z = 0.7;
+    this.scene.add(this.shade);
     this.yaw = PI; // towards the castle
     this.want = { x: 0, y: 0 };
     this.now = { x: 0, y: 0 };
@@ -165,6 +198,8 @@ export class Flight {
     this.craft.position.copy(pos);
     this.craft.position.y += Math.sin(t * 1.7) * (calm ? 0.05 : 0.25);
     this.craft.rotation.set(-now.y * 0.25, this.yaw, now.x * (calm ? 0.08 : 0.42), "YXZ");
+    this.shade.position.set(pos.x + 4, 0.3, pos.z - 5);
+    this.shade.visible = ground(pos.x + 4, pos.z - 5) < 0.6;
     this.dragon.tick(dt, calm ? t * 0.6 : t, now.x);
     this.hero.tick(dt, t);
     this.pal.tick(dt, t);

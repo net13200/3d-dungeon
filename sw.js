@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or phones keep the old version. */
-const CACHE = "dragon-dungeon-v5";
+const CACHE = "dragon-dungeon-v6";
 const SHELL = [
   "./",
   "index.html",
@@ -23,6 +23,7 @@ const SHELL = [
   "js/session.js",
   "js/splash.js",
   "js/store.js",
+  "js/surface.js",
   "js/things.js",
   "js/ui.js",
   "puzzles/bridge.js",

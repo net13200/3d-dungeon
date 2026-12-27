@@ -4,6 +4,13 @@ Everything here is finished, published and passes the automatic tests, but needs
 
 To see one room directly, turn on "לבחור תא חופשי בחדרים (בלי שלט)" in the parents' area (hold the lock on the title screen).
 
+## 0a. The new 3D look
+
+- [ ] **Smooth on your phone?** The light and the stone cost more than before. The game lowers its own quality when it is slow (you may see it get a little plainer after a few seconds). The heaviest places: the round hall, and the flight. Does the phone get hot?
+- [ ] **Colours.** The coloured doors of the signs and the things in "the hidden key": is each colour clear, above all yellow?
+- [ ] **Not too dark or too busy** with the screen at normal brightness? Are stones, letters and signs still the first thing one sees?
+- [ ] **The new faces** of the explorer and Nitzotz.
+
 ## 0. After your first round of comments
 
 - [ ] **The voice.** In the parents' area, "קול" → "מילים שהקול טועה בהן": play each of the nine words. If one is wrong, "אחרת" plays another spelling and keeps it. If none is right, write down which word.

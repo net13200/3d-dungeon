@@ -15,7 +15,7 @@ export class Stairs extends Room {
   build() {
     const pillars = [-1, 1].flatMap((s) => [part(cyl(0.7, 0.85, 7, 8), "#6b84b4", [s * 6.6, 3.5, -7]), part(cone(0.9, 1.4, 8), "#4d6296", [s * 6.6, 7.6, -7])]);
     const clouds = [[-11.4, 0.2, 2.5], [11, 0.2, -0.4], [-9.6, 0.2, -3]].flatMap(([x, y, z]) => [0, 1, 2].map((i) => part(ico(0.55 - i * 0.12, 1), "#dfeaff", [x + i * 0.55 - 0.4, y + 0.3, z], [0, 0, 0], [1.2, 0.7, 1])));
-    this.hall({ back: -9.4, extra: [...pillars, ...clouds] });
+    this.hall({ back: -9.4, extra: [...pillars, ...clouds], pillars: [] });
     this.torch(-1.6, 3, -9.2);
     this.torch(5.4, 3, -9.2);
     this.board = this.add(sign(5.2, 1.7, 480, () => {}, { transparent: true }));
@@ -32,6 +32,7 @@ export class Stairs extends Room {
       this.stones.forEach((s, i) => !s.used && s.position.copy(this.stoneAt(i)));
       this.standOn(this.stage, true);
     }
+    w ? this.carpet(0, 2, 17.2, 2.9) : this.carpet(0, 4.5, 9.3, 5.5);
     this.place();
   }
   frame() {

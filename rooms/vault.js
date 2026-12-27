@@ -8,10 +8,11 @@ import * as THREE from "three";
 import { Table, digits, total, check, nextMove, level, VALUE } from "../puzzles/vault.js";
 import { Hero, Hatchling } from "../js/actors.js";
 import { landscape, tween, wait, ease, lights, reduced } from "../js/engine.js";
-import { mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, sign, plate, FONT, floorTiles, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
+import { dressing, moonlight, motes, mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, sign, plate, FONT, floorTiles, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
 import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
 import { vaultDoor } from "./hall.js";
 import { showFocus } from "./walk.js";
+import { lit, KIND } from "../js/surface.js";
 import { sfx, say } from "../js/audio.js";
 import { num } from "../js/phrases.js";
 
@@ -206,7 +207,10 @@ export class Vault {
   build() {
     const add = (o) => (this.scene.add(o), o);
     this.room = add(new THREE.Group());
-    this.room.add(mesh([floorTiles(34, 26, 1.7, "#6f5f86"), wall(34, 7, "#6d5a92", 5).map((g) => g.translate(0, 0, -10.4))], { cast: false }));
+    const { stones, panes, beams } = dressing("#6d5a92", -10.4, { pillars: [6.4, 12.6], windows: [9.5] });
+    const dim = (x, z) => Math.min(1, 0.6 + Math.max(0, z + 10.4) * 0.14) * (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 6) / 10)));
+    this.room.add(mesh([floorTiles(34, 26, 1.7, "#6f5f86", () => true, dim), wall(34, 11.2, "#6d5a92", 5).map((g) => g.translate(0, 0, -10.4)), stones], { cast: false }), glowing(panes), moonlight(beams, -10.4));
+    this.motes = add(motes(34, [0, 0.8, -3, 20, 5, 12], "#ffe2a8", 0.2));
     this.torches = [-4.9, 0.1, 7].map((x) => {
       const t = torch();
       t.position.set(x, 3.6, -10.1);
@@ -241,7 +245,7 @@ export class Vault {
     this.board.rotation.x = -0.62;
     this.door = add(vaultDoor(CHAMBER_COLORS[this.ch], 1.75));
     this.gems = [0, 1, 2].map((k) => {
-      const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: new THREE.MeshLambertMaterial({ color: "#584a7c" }) });
+      const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: lit({ color: "#584a7c", roughness: 0.2 }, KIND.gem) });
       this.door.add(m);
       m.position.set((1 - k) * 0.7, 2.45, 0.2);
       m.visible = !this.session.single;
@@ -881,6 +885,7 @@ export class Vault {
     }, this);
   }
   tick(dt, t) {
+    this.motes.tick(t);
     this.torches.forEach((f) => f.tick(t));
     this.hero.tick(dt, t);
     this.pal.tick(dt, t);

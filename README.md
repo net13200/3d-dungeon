@@ -67,6 +67,7 @@ It has its own four levels, matched separately from the arithmetic (`puzzles/sig
 | `js/match.js`, `js/session.js` | Difficulty matching; which puzzle is next and what is remembered |
 | `js/store.js` | Saving, repair of old saves, backup |
 | `js/phrases.js` | Everything spoken, one fixed key each; `RECORDINGS` replaces a phrase by a file in `audio/` |
+| `js/surface.js` | How things look in the light: one shader for stone, wood, metal, skin, crystal, paint and water, with torch light, reflections and a plain version for slow devices. Colours that a riddle asks about must use the kind `paint`, so lamps cannot change them |
 | `js/engine.js`, `js/kit.js`, `js/actors.js`, `js/dragon.js`, `js/things.js` | Camera, input, automatic quality; low-poly parts; characters and what they wear; the 28 things of the forge |
 | `sw.js` | Offline. **Raise `CACHE` at every release** |
 

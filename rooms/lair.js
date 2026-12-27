@@ -5,7 +5,7 @@ import { Walk } from "./walk.js";
 import { emblem, COLORS } from "./hub.js";
 import { GreatDragon } from "../js/dragon.js";
 import { lights, tween, ease, landscape } from "../js/engine.js";
-import { mesh, glowing, part, halo, box, block, cyl, cone, ico, floorTiles, wall, torch } from "../js/kit.js";
+import { motes, mesh, glowing, part, halo, box, block, cyl, cone, ico, floorTiles, wall, torch } from "../js/kit.js";
 import { ROOMS } from "../js/config.js";
 import { sfx } from "../js/audio.js";
 
@@ -19,7 +19,7 @@ export class Lair extends Walk {
     const blocks = [...TALL.map(([x, z]) => ({ x, z, r: 0.75 })), { x: 0, z: -3.8, r: 2.6 }];
     super({ area: { inside: (x, z) => Math.abs(x) < 6.6 && z > -1.6 && z < 6.6, blocks }, background: "#1c1436" });
     lights(this.scene, { reach: 11, at: [0, 0, 0] });
-    const s = [...floorTiles(36, 26, 1.35, "#75659e").map((g) => g.translate(0, 0, 1)), ...wall(36, 8, "#64538f", 9).map((g) => g.translate(0, 0, -8.4))];
+    const s = [...floorTiles(36, 26, 1.35, "#75659e", () => true, (x, z) => (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 5.5) / 9))) * Math.min(1, 0.6 + Math.max(0, z + 9.4) * 0.14)).map((g) => g.translate(0, 0, 1)), ...wall(36, 11.2, "#64538f", 9).map((g) => g.translate(0, 0, -8.4))];
     s.push(part(cyl(4.3, 4.6, 0.3, 28), "#8b7cba", [0, 0.1, -3.8], [0, 0, 0], [1, 1, 0.72]), part(cyl(3.9, 4.1, 0.2, 28), "#b0506a", [0, 0.24, -3.8], [0, 0, 0], [1, 1, 0.72]));
     for (const x of [-6, 6]) s.push(part(cyl(0.7, 0.85, 7, 10), "#8b7cba", [x, 3.5, -6.6]), part(cone(0.9, 1.2, 10), "#6a5a98", [x, 7.4, -6.6]));
     this.bells = ROOMS.map((room, i) => {
@@ -58,6 +58,8 @@ export class Lair extends Walk {
       this.scene.add(t);
       return t;
     });
+    this.motes = motes(34, [0, 0.8, -2, 16, 5, 12], "#ffe2a8", 0.2);
+    this.scene.add(this.motes);
     this.dragon = new GreatDragon();
     this.dragon.group.position.set(0, 0.3, -4);
     this.dragon.group.scale.setScalar(1.35);
@@ -98,6 +100,7 @@ export class Lair extends Walk {
   }
   live(dt, t) {
     this.torches.forEach((f) => f.tick(t));
+    this.motes.tick(t);
     this.dragon.tick(dt, t);
     this.bells.forEach((b, i) => (b.emblem.rotation.y = Math.sin(t * 1.4 + i) * 0.5));
   }

@@ -37,7 +37,7 @@ export class Statues extends Room {
     const W = 4 * S;
     const g = [part(box(W * 2 + 1, 0.3, W * 2 + 1), "#5f5684", [0, -0.02, 0])];
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) g.push(part(box(S * 0.98, 0.12, S * 0.98), (r + f) % 2 ? "#8c7fb4" : "#e9e0f2", [(f - 3.5) * S, 0.12, (r - 3.5) * S]));
-    this.hall({ back: -9.4, extra: [-1, 1].flatMap((s) => [part(cyl(0.6, 0.75, 6, 8), "#8d89b4", [s * 7, 3, -8]), part(box(1.8, 0.5, 1.6), "#a5a0c8", [s * 7, 6.1, -8])]) });
+    this.hall({ pillars: [], back: -9.4, extra: [-1, 1].flatMap((s) => [part(cyl(0.6, 0.75, 6, 8), "#8d89b4", [s * 7, 3, -8]), part(box(1.8, 0.5, 1.6), "#a5a0c8", [s * 7, 6.1, -8])]) });
     this.boardMesh = this.add(mesh(g, { cast: false }));
     // Letters and numbers on the rim, as the hints name squares.
     this.rim = this.add(sign(8 * S + 1, 8 * S + 1, 900, () => {}, { transparent: true }));

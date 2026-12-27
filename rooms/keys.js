@@ -13,6 +13,7 @@ export class Keys {
       t.rotation.x = FACING;
       return t;
     });
+    this.spread();
     this.tiles.forEach((t, i) => {
       t.position.copy(this.spot(i));
       room.target({ id: "key" + i, size: [pitch - 0.01, 0.8, 1.75], at: () => this.spot(i), off: () => t.off, tap: () => tap(i), drag: drag ? () => t : null, onto });
@@ -36,7 +37,12 @@ export class Keys {
     const { x, z } = this.at();
     return v3(x, 0.45, z + (this.rows - 1) * 0.9);
   }
+  spread() {
+    const { x, z } = this.middle;
+    this.room.carpet(x, z, this.cols * this.pitch + 0.7, this.rows * 1.8 + 0.4);
+  }
   layout() {
+    this.spread();
     this.tiles.forEach((t, i) => t.position.copy(this.spot(i)));
   }
   paint(i, colors) {

@@ -1,6 +1,7 @@
 /* Renderer, camera, input, animation clock and automatic quality. Rooms are
  * "views": { scene, targets, area?, frame(), tick(dt, t), tapFloor?(x, z), dragFrom?(target) }. */
 import * as THREE from "three";
+import { reflections, setLamps, setLite, clock } from "./surface.js";
 
 const PITCH = (56 * Math.PI) / 180;
 const FOV = 34;
@@ -11,6 +12,10 @@ export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, power
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = true;
+// Keeps bright colours their own hue instead of washing them out.
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.08;
+let env = reflections(renderer);
 export const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 160);
 const forward = new THREE.Vector3();
 // Most rooms share one angle; a view may ask for a steeper one (the chessboard).
@@ -33,18 +38,25 @@ export const viewNow = () => view;
 
 // ---------- Quality ----------
 const LEVELS = [
-  { ratio: 2, shadow: 1024 },
+  { ratio: 2, shadow: 2048 },
   { ratio: 1.5, shadow: 1024 },
-  { ratio: 1.25, shadow: 512 },
-  { ratio: 1, shadow: 0 },
+  { ratio: 1.25, shadow: 1024, lite: true },
+  { ratio: 1, shadow: 0, lite: true },
 ];
 let quality = 0;
 const frames = [];
 function applyQuality() {
   const q = LEVELS[quality];
+  setLite(!!q.lite);
+  if (view) {
+    view.scene.environment = q.lite ? null : env;
+    view.scene.environmentIntensity = view.mirror ?? 0.75;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
   renderer.shadowMap.enabled = q.shadow > 0;
   view?.scene.traverse((o) => {
+    // Without reflections the sky light does their share.
+    if (o.isHemisphereLight) o.intensity = (o.base ||= o.intensity) * (q.lite ? 1.7 : 1);
     if (o.isDirectionalLight) {
       o.castShadow = q.shadow > 0;
       if (q.shadow && o.shadow.mapSize.x !== q.shadow) {
@@ -161,6 +173,17 @@ function frame(now) {
   watch(ms);
   step(Math.min(0.05, ms / 1000));
 }
+// Every torch of a view lights the stones round it. In twos where there are many.
+const spot = new THREE.Vector3();
+function lamps(t) {
+  if (view.lamps) return view.lamps;
+  const list = (view.torches || []).map((f, i) => {
+    f.getWorldPosition(spot);
+    return { x: spot.x, y: spot.y + 0.7, z: spot.z + 0.7, power: 2.6 + Math.sin(t * 5.3 + i * 2) * 0.18 + Math.sin(t * 9 + i) * 0.12 };
+  });
+  if (list.length <= 6) return list;
+  return list.filter((_, i) => i % 2 === 0).map((a, i) => ({ x: (a.x + list[i * 2 + 1].x) / 2, y: a.y, z: (a.z + list[i * 2 + 1].z) / 2, power: a.power }));
+}
 function step(dt) {
   time += dt;
   for (const w of [...tweens]) {
@@ -174,6 +197,8 @@ function step(dt) {
   }
   if (!view) return;
   view.tick(dt, time);
+  clock(time);
+  setLamps(lamps(time));
   if (view.follows) aim();
   if (view.pilot) view.pilot(camera, dt, time);
   else if (!landed) {
@@ -204,10 +229,11 @@ export function show(v) {
 }
 function dispose(v) {
   v.leave?.();
+  v.scene.background?.dispose?.();
   v.scene.traverse((o) => {
     o.geometry?.dispose();
     if (o.isInstancedMesh) o.dispose();
-    if (o.material?.map && !o.isSprite) {
+    if (o.material?.map && !o.isSprite && !o.shared) {
       o.material.map.dispose();
       o.material.dispose();
     }
@@ -223,6 +249,7 @@ canvas.addEventListener("webglcontextlost", (e) => {
 });
 canvas.addEventListener("webglcontextrestored", () => {
   lost = false;
+  env = reflections(renderer); // it lived on the graphics chip
   applyQuality();
 });
 
@@ -340,15 +367,15 @@ window.addEventListener("keydown", (e) => {
 
 window.addEventListener("keyup", (e) => view?.steer && /^Arrow/.test(e.key) && view.steer(0, 0));
 
-// Light shared by every room: warm lamp from the front, cool fill from above.
+// Light shared by every room: a warm key light that throws the shadows, and cool
+// light from above. Torches and reflections do the rest.
 export function lights(scene, { reach = 12, at = [0, 0, 0] } = {}) {
-  scene.add(new THREE.HemisphereLight("#cfc4ff", "#6a4a5c", 1.75));
-  const sun = new THREE.DirectionalLight("#ffe2b8", 2.1);
-  sun.position.set(at[0] - 5, 16, at[2] + 9);
+  scene.add(new THREE.HemisphereLight("#b9b0ff", "#5a3a50", 0.95));
+  const sun = new THREE.DirectionalLight("#ffe6c6", 2.4);
+  sun.position.set(at[0] - 7, 16, at[2] + 7);
   sun.target.position.set(...at);
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 45 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.04;
-  sun.shadow.radius = 4;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 }

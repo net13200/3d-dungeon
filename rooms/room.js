@@ -5,9 +5,10 @@
 import * as THREE from "three";
 import { Hero, Hatchling } from "../js/actors.js";
 import { tween, wait, ease, lights, reduced, landscape } from "../js/engine.js";
-import { mesh, glowing, part, ico, tor, torch, floorTiles, wall, THEMES, CHAMBER_COLORS } from "../js/kit.js";
+import { dressing, moonlight, motes, rug, mesh, glowing, part, ico, tor, torch, floorTiles, wall, THEMES, CHAMBER_COLORS } from "../js/kit.js";
 import { vaultDoor } from "./hall.js";
 import { showFocus } from "./walk.js";
+import { lit, KIND } from "../js/surface.js";
 import { sfx } from "../js/audio.js";
 
 export const PI = Math.PI;
@@ -39,7 +40,7 @@ export class Room {
     this.add(this.pal.group);
     this.door = this.add(vaultDoor(CHAMBER_COLORS[ch] || "#ffd257", 1.5));
     this.gems = [0, 1, 2].map((k) => {
-      const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: new THREE.MeshLambertMaterial({ color: "#584a7c" }) });
+      const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: lit({ color: "#584a7c", roughness: 0.2 }, KIND.gem) });
       this.door.add(m);
       m.position.set((1 - k) * 0.65, 2.15, 0.2);
       m.visible = !session.single;
@@ -55,9 +56,29 @@ export class Room {
     return o;
   }
   // Floor and back wall in the room's colours. back: z of the wall.
-  hall({ w = 40, d = 34, back = -8.6, inside, extra = [] } = {}) {
-    const g = [...floorTiles(w, d, 1.35, this.theme.floor, inside), ...wall(w, 7.2, this.theme.wall, 5).map((q) => q.translate(0, 0, back)), ...extra];
+  hall({ w = 40, d = 34, back = -8.6, inside, extra = [], pillars, windows } = {}) {
+    const { stones, panes, beams } = dressing(this.theme.wall, back, { pillars, windows });
+    // Darker along the wall and out to the sides, so the middle draws the eye.
+    const dim = (x, z) => Math.min(1, 0.55 + Math.max(0, z - back) * 0.16) * (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 6) / 10)));
+    const g = [...floorTiles(w, d, 1.35, this.theme.floor, inside, dim), ...wall(w, 11.2, this.theme.wall, 5).map((q) => q.translate(0, 0, back)), ...stones, ...extra];
     this.add(mesh(g, { cast: false }));
+    if (panes.length) this.add(glowing(panes));
+    if (beams.length) this.add(moonlight(beams, back));
+    this.motes = this.add(motes(34, [0, 0.8, -3, 20, 5, 10], "#ffe2a8", 0.2));
+  }
+  /* The rug under the stones to choose from; it frames where he plays. One canvas,
+   * drawn again when its size changes. */
+  carpet(x, z, w, d) {
+    const id = [w, d].join();
+    if (this.rugSize !== id) {
+      this.rugSize = id;
+      this.rug?.geometry.dispose();
+      this.rug?.material.map.dispose();
+      this.rug?.material.dispose();
+      this.rug?.removeFromParent();
+      this.rug = this.add(rug(w, d, this.theme.rug));
+    }
+    this.rug.position.set(x, 0.05, z);
   }
   torch(x, y, z) {
     const t = torch();
@@ -269,6 +290,7 @@ export class Room {
     this.gone = true;
   }
   tick(dt, t) {
+    this.motes?.tick(t);
     this.torches.forEach((f) => f.tick(t));
     this.hero.tick(dt, t);
     this.pal.tick(dt, t);

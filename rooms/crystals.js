@@ -80,6 +80,7 @@ export class Crystals extends Room {
     this.shine.position.set(this.cx, 1.6, -6);
     this.big.visible = this.shine.visible = !this.key;
     this.board.visible = this.key;
+    if (!this.key && !this.keys) w ? this.carpet(0, 0.9, 19, 4.4) : this.carpet(0, 2.9, 9.7, 6.4);
     this.board.position.set(w ? -6.3 : 0, w ? 1.5 : 2.6, w ? -2.6 : -5.6);
     this.board.scale.setScalar(w ? 1.08 : 1);
     this.keys?.layout();

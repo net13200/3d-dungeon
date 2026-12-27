@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { Walk } from "./walk.js";
 import { Mouse } from "../js/actors.js";
 import { lights } from "../js/engine.js";
-import { mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, floorTiles, wall, torch, plant, crystal, scaleShape } from "../js/kit.js";
+import { KIND } from "../js/surface.js";
+import { hash, tree, round, fadeDown, motes, mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, floorTiles, wall, torch, plant, crystal, scaleShape } from "../js/kit.js";
 import { ROOMS } from "../js/config.js";
 
 const PI = Math.PI;
@@ -55,6 +56,66 @@ function door(id, awake) {
   return g;
 }
 
+/* The castle garden at night, all round the hall: a dark hill, steps and a path
+ * from the open side, trees, lanterns, and the castle's roofs behind. It fades
+ * into the background, so nothing ends at an edge. */
+function garden() {
+  const Y = -1.35;
+  const l = [];
+  const night = new THREE.Color("#1b1533");
+  const ring = part(new THREE.RingGeometry(0.1, 48, 56, 22).rotateX(-PI / 2), "#ffffff", [0, Y, 0]);
+  const [p, c, k] = [ring.attributes.position, ring.attributes.color, new THREE.Color()];
+  const fade = (x, z) => Math.min(1, Math.max(0, (Math.hypot(x, z * 0.8) - 13) / 20));
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i), p.getZ(i)];
+    p.setY(i, Y + Math.max(0, Math.hypot(x, z) - 14) * 0.015 * (Math.sin(x * 0.31) + Math.cos(z * 0.27)));
+    k.set("#2f6a5c").lerp(new THREE.Color("#3f7a54"), hash(Math.round(x), Math.round(z))).lerp(night, fade(x, z)).toArray(c.array, i * 3);
+  }
+  l.push(ring);
+  const dark = (list, x, z) =>
+    list.map((q) => {
+      const a = q.attributes.color;
+      const f = fade(x, z);
+      for (let i = 0; i < a.count; i++) k.fromBufferAttribute(a, i).multiplyScalar(0.72).lerp(night, f).toArray(a.array, i * 3);
+      return q.translate(x, Y, z);
+    });
+  // Broad steps and a winding path.
+  for (let i = 0; i < 4; i++) l.push(part(block(6.4 + i * 0.7, 0.36, 1.1, 0.08), ["#8a7cb8", "#7c6eaa"][i % 2], [0, -0.22 - i * 0.32, R + 0.9 + i * 0.75], [0, 0, 0], 1, KIND.stone));
+  for (let i = 0; i < 16; i++) l.push(...dark([part(cyl(0.95 + hash(i, 4) * 0.35, 1.2, 0.16, 7), "#8f86b0", [0, 0.06, 0], [0, i, 0], [1.25, 1, 0.75], KIND.stone)], Math.sin(i * 0.42) * 2.4 + (i % 2 ? 0.8 : -0.8), R + 4.4 + i * 1.15));
+  // Trees, bushes and flowers, never in front of a door.
+  for (let i = 0; i < 74; i++) {
+    const a = hash(i, 11) * PI * 2;
+    const r = 11.6 + hash(i, 12) * 17;
+    const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
+    if (z > 7 && Math.abs(x) < 5.4) continue;
+    if (z < -7 && Math.abs(x) < 13 && z > -19) continue;
+    const size = 0.75 + hash(i, 13) * 0.6;
+    l.push(...dark([part(new THREE.CircleGeometry(1.25 * size, 16), "#265850", [0.25, 0.09, 0.1], [-PI / 2, 0, 0])], x, z));
+    const kind = hash(i, 14);
+    if (kind < 0.6) l.push(...dark(tree(["#4f9a68", "#5aa570", "#c987b0"][i % 7 === 0 ? 2 : i % 2]).map((q) => q.scale(size, size, size)), x, z));
+    else l.push(...dark([[0, 0.4, 0, 0.7], [0.6, 0.3, 0.2, 0.5], [-0.55, 0.32, 0.1, 0.52]].map(([bx, by, bz, br]) => fadeDown(part(round(br), "#4d9466", [bx, by, bz], [0, 0, 0], [1, 0.85, 1], KIND.soft), 0.45)).concat([0, 1, 2, 3].map((j) => part(ico(0.1), ["#ffb3d0", "#ffe08a"][i % 2], [Math.cos(j * 2.1) * 0.55, 0.75, 0.25 + Math.sin(j * 2.1) * 0.35]))), x, z));
+  }
+  // The castle behind the hall: walls, towers, and light in the windows.
+  const tower = (x, z, r, h, roof) => {
+    const at = [part(cyl(r, r * 1.12, h, 14), "#7466a4", [0, h / 2, 0], [0, 0, 0], 1, KIND.stone), part(cyl(r * 1.22, r * 1.05, 0.7, 14), "#8a7cba", [0, h, 0], [0, 0, 0], 1, KIND.stone), part(cone(r * 1.45, r * 2, 14), roof, [0, h + 0.3 + r, 0]), part(ico(0.2), "#ffc93c", [0, h + 0.4 + r * 2, 0])];
+    l.push(...at.map((q) => q.translate(x, Y, z)));
+  };
+  l.push(part(block(21, 5.6, 3, 0.12), "#5f5290", [0, Y + 2.8, -13.6], [0, 0, 0], 1, KIND.stone));
+  for (let i = -8; i <= 8; i++) l.push(part(box(0.7, 0.7, 0.7), "#7a6cab", [i * 1.2, Y + 5.9, -12.5], [0, 0, 0], 1, KIND.stone));
+  tower(-10.6, -12.4, 1.7, 7, "#b0506a");
+  tower(10.6, -12.4, 1.7, 7, "#4f6fc0");
+  tower(-4.6, -16.6, 1.9, 8.4, "#4f6fc0");
+  tower(4.6, -16.6, 1.9, 8.4, "#b0506a");
+  tower(0, -19, 2.4, 10, "#8a5fd0");
+  // Merlons along the hall's own wall.
+  for (let i = -16; i <= 16; i++) {
+    const a = (i * 7.5 * PI) / 180;
+    if (Math.abs(i) < 3) continue;
+    l.push(part(box(0.62, 0.6, 0.62), "#8577b4", [Math.sin(a) * (R + 0.8), 5.85, -Math.cos(a) * (R + 0.8)], [0, -a, 0], 1, KIND.stone));
+  }
+  return l;
+}
+
 export class Hub extends Walk {
   // on: { room(id), asleep(), gate() }; done: ids of rooms whose scale is earned
   constructor({ on, done, awake = false, from = null }) {
@@ -64,17 +125,29 @@ export class Hub extends Walk {
     lights(this.scene, { reach: 11 });
 
     const s = [...floorTiles(20, 20, 1.25, "#7a6ca8", (x, z) => Math.hypot(x, z) < R + 0.6)];
-    s.push(part(cyl(R + 1.2, R + 0.6, 1.4, 40), "#3a305e", [0, -0.75, 0]));
+    s.push(part(cyl(R + 1.2, R + 1.5, 1.4, 40), "#5a4c84", [0, -0.75, 0], [0, 0, 0], 1, KIND.stone));
     for (let i = -8; i <= 8; i++) {
       const a = (i * 15 * PI) / 180;
       const w = merge(wall(2.5, 5.6, i % 2 ? "#6a5c98" : "#64568f", i * 7));
       s.push(w.applyMatrix4(new THREE.Matrix4().makeRotationY(-a).setPosition(Math.sin(a) * (R + 0.75), 0, -Math.cos(a) * (R + 0.75))));
     }
+    s.push(...garden());
     // The low heart of the hall, with the castle's big crystal.
     s.push(part(cyl(1.5, 1.7, 0.35, 12), "#9a8cc6", [0, 0.18, 0]), part(cyl(1.15, 1.25, 0.3, 12), "#b3a6da", [0, 0.48, 0]));
     // A patch of light for every ring on the floor, like a compass.
     for (let i = 0; i < 16; i++) s.push(part(box(0.18, 0.05, 1), i % 2 ? "#a897da" : "#ffcf87", [Math.sin((i * PI) / 8) * 3.3, 0.03, Math.cos((i * PI) / 8) * 3.3], [0, (i * PI) / 8, 0]));
 
+    // Lanterns by the steps, and lit windows in the towers.
+    const bright = [];
+    for (const x of [-4.5, 4.5]) for (const z of [R + 2.2, R + 8]) {
+      s.push(part(cyl(0.08, 0.12, 2, 8), "#4a4160", [x, -0.35, z]), part(cone(0.3, 0.3, 8), "#4a4160", [x, 1.12, z]));
+      bright.push(part(ico(0.2), "#ffdf9a", [x, 0.8, z]));
+      const h = halo("#ffb860", 4.2, 0.5);
+      h.position.set(x, 0.8, z + 0.3);
+      this.scene.add(h);
+    }
+    for (const [x, y, z] of [[-10.6, 3.2, -10.6], [10.6, 3.2, -10.6], [-4.6, 5.6, -14.6], [4.6, 5.6, -14.6], [0, 7, -16.5]]) bright.push(part(cyl(0.34, 0.34, 0.1, 12), "#ffd98a", [x, y, z], [PI / 2, 0, 0], [1, 1, 1.5]));
+    this.scene.add(glowing(bright));
     this.torches = [];
     this.doors = [];
     ROOMS.forEach((room, i) => {
@@ -161,9 +234,12 @@ export class Hub extends Walk {
     this.heart.position.y = 0.6;
     this.heart.scale.setScalar(1.5);
     this.scene.add(this.heart);
-    this.glowHeart = halo("#ffd98a", 3 + count, count ? 0.6 : 0.12);
+    this.glowHeart = halo("#ffd98a", 3 + count * 0.5, count ? 0.35 : 0.12);
     this.glowHeart.position.y = 1.4;
     this.scene.add(this.glowHeart);
+
+    this.flies = motes(46, [0, -0.6, 2, 34, 2.6, 34], "#d8f26b", 0.42);
+    this.scene.add(this.flies);
 
     this.friends = done.map((id, i) => {
       const m = new Mouse(COLORS[id]);
@@ -184,6 +260,7 @@ export class Hub extends Walk {
   live(dt, t) {
     this.torches.forEach((f) => f.tick(t));
     this.doors.forEach((d, i) => (d.emblem.rotation.y = Math.sin(t * 1.4 + i) * 0.5));
+    this.flies.tick(t);
     this.heart.rotation.y = t * 0.2;
     let at = 0;
     for (const f of this.friends) f.tick(dt, t, this.spots.slice(at % 2));
