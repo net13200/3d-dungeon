@@ -45,7 +45,7 @@ export const captionsOn = () => store.state.settings.captions || !audio.voiceOn(
 export function caption(pieces) {
   const list = pieces || [];
   const pic = list.map((p) => p.pic || "").join("").replace(/❓+/g, "❓");
-  const text = list.map((p) => p.show || p.text).join(" ");
+  const text = list.map((p) => p.show ?? p.text).join(" ");
   $("#live").textContent = text;
   box.hidden = !list.length || !captionsOn();
   if (!box.hidden) box.innerHTML = `<span class="pic" aria-hidden="true">${[...new Intl.Segmenter("he", { granularity: "grapheme" }).segment(pic)].slice(0, 3).map((s) => s.segment).join("")}</span><span>${esc(text)}</span>`;

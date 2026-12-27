@@ -8,6 +8,11 @@ const turn = (from, to, k) => {
   return from + d * k;
 };
 
+/* What he has earned so far: every room's treasure adds one thing to wear.
+ * app.js fills it in before a view is built. */
+export const wardrobe = new Set();
+const has = (room) => wardrobe.has(room + "-treasure");
+
 class Walker {
   constructor(speed) {
     this.group = new THREE.Group();
@@ -50,7 +55,7 @@ class Walker {
 }
 
 export class Hero extends Walker {
-  constructor(golden) {
+  constructor(golden = has("vault")) {
     super(5.2);
     const skin = "#f2c09a";
     const coat = "#2f8f83";
@@ -73,6 +78,13 @@ export class Hero extends Walker {
         part(cyl(0.335, 0.34, 0.07, 10), "#ffb547", [0, 1.57, 0]),
       ])
     );
+    if (has("stairs")) {
+      // A cape for the climber.
+      this.cape = mesh([part(cyl(0.2, 0.46, 0.95, 8), "#c23a5a", [0, -0.46, 0], [0, 0, 0], [1, 1, 0.34]), part(cyl(0.47, 0.48, 0.07, 8), "#ffd35c", [0, -0.9, 0], [0, 0, 0], [1, 1, 0.34])]);
+      this.cape.position.set(0, 1.08, -0.36);
+      this.body.add(this.cape);
+    }
+    if (has("statues")) this.body.add(mesh([part(tor(0.24, 0.045, 5, 14), "#ffd35c", [0, 1.84, 0], [PI / 2, 0, 0]), ...[0, 1, 2, 3, 4].map((i) => part(cone(0.06, 0.2, 4), "#ffd35c", [Math.cos(i * 1.257) * 0.24, 1.93, Math.sin(i * 1.257) * 0.24]))]));
     const leg = () => mesh([part(cyl(0.1, 0.1, 0.36, 6), "#4a4470", [0, -0.16, 0]), part(block(0.2, 0.14, 0.32, 0.04), "#6b4630", [0, -0.36, 0.05])]);
     const arm = () => mesh([part(cyl(0.075, 0.09, 0.42, 6), coat, [0, -0.18, 0]), part(ico(0.09, 1), skin, [0, -0.42, 0])]);
     this.legs = [leg(), leg()];
@@ -117,6 +129,7 @@ export class Hero extends Walker {
     this.arms[1].rotation.x = -0.9 + s * 0.15;
     this.lantern.rotation.x = 0.9 - s * 0.15;
     this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * this.sway + Math.sin(t * 2) * 0.008;
+    if (this.cape) this.cape.rotation.x = 0.12 + this.sway * 0.45 + Math.sin(t * 3) * 0.04;
     this.light.intensity = 9 + Math.sin(t * 7) * 0.5;
   }
 }
@@ -167,6 +180,13 @@ export class Hatchling extends Walker {
     this.shut = mesh([lid(-1), lid(1)], { cast: false });
     this.shut.visible = false;
     this.body.add(this.tail, ...this.wings, this.open, this.shut);
+    if (has("forge")) this.body.add(mesh([part(cone(0.24, 0.5, 8), "#ff8a5c", [0, 1.44, 0.02], [-0.12, 0, 0.12]), part(tor(0.23, 0.05, 5, 14), "#fff3d0", [0, 1.22, 0.04], [PI / 2, 0, 0]), part(ico(0.09, 1), "#fff3d0", [-0.04, 1.7, 0])]));
+    if (has("crystals")) this.body.add(glowing([part(ico(0.1, 0), "#e2a8ff", [0, 0.6, 0.4])]), mesh([part(tor(0.27, 0.03, 4, 14), "#ffd35c", [0, 0.64, 0.1], [PI / 2 + 0.35, 0, 0])]));
+    if (has("bridge")) {
+      this.firefly = new THREE.Group();
+      this.firefly.add(glowing([part(ico(0.07, 1), "#f4ff9a")]), halo("#d8f26b", 1.1, 0.8));
+      this.group.add(this.firefly);
+    }
     this.body.scale.setScalar(0.95);
     this.group.add(this.body);
     this.act = null;
@@ -213,6 +233,7 @@ export class Hatchling extends Walker {
     b.position.y = y;
     this.wings[0].rotation.z = -flap;
     this.wings[1].rotation.z = flap;
+    this.firefly?.position.set(Math.cos(t * 1.3) * 0.7, 1.5 + Math.sin(t * 2.1) * 0.2, Math.sin(t * 1.3) * 0.7);
     this.tail.rotation.y = Math.sin(t * 3) * 0.35;
   }
 }

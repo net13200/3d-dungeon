@@ -6,6 +6,9 @@ import { newSeed } from "./rng.js";
 import { PUZZLES_PER_CHAMBER } from "./config.js";
 
 const seen = new Set(); // puzzles already met in this sitting
+// A word used in one room of this sitting is not used in another: it would give itself away.
+const usedBy = new Map();
+const free = (p, id) => !p.uses || (usedBy.get(p.uses) || id) === id;
 
 export class Session {
   // generate(ch, level, seed, index) → a puzzle with a `key`
@@ -14,7 +17,7 @@ export class Session {
     this.ch = ch;
     this.generate = generate;
     const cur = this.room.current;
-    if (cur && cur.ch === ch) seen.add(cur.puzzle.key);
+    if (cur && cur.ch === ch) this.meet(cur.puzzle);
     else this.deal();
   }
   get room() {
@@ -26,20 +29,24 @@ export class Session {
   get index() {
     return this.room.solved[this.ch];
   }
+  meet(p) {
+    seen.add(p.key);
+    if (p.uses) usedBy.set(p.uses, this.id);
+  }
   // A new puzzle: a missed one from an earlier day once per round, else a fresh one.
   deal(similarTo = null) {
     const room = this.room;
     const lv = playLevel(room.match);
     let puzzle = null;
     if (!similarTo && this.index === 1) {
-      const i = room.due.findIndex((d) => d.puzzle.ch === this.ch && d.session < store.state.session && d.puzzle.lv <= lv && !seen.has(d.puzzle.key));
+      const i = room.due.findIndex((d) => d.puzzle.ch === this.ch && d.session < store.state.session && d.puzzle.lv <= lv && !seen.has(d.puzzle.key) && free(d.puzzle, this.id));
       if (i >= 0) puzzle = room.due.splice(i, 1)[0].puzzle;
     }
     for (let i = 0; !puzzle; i++) {
       const p = this.generate(this.ch, lv, newSeed(), this.index);
-      if ((!seen.has(p.key) && (!similarTo || p.kind === similarTo.kind)) || i > 300) puzzle = p;
+      if ((!seen.has(p.key) && free(p, this.id) && (!similarTo || p.kind === similarTo.kind)) || i > 300) puzzle = p;
     }
-    seen.add(puzzle.key);
+    this.meet(puzzle);
     room.current = { ch: this.ch, puzzle, misses: 0, help: 0, kinds: [] };
     store.save();
     return puzzle;
@@ -49,6 +56,10 @@ export class Session {
     this.cur.misses++;
     if (!this.cur.kinds.includes(kind)) this.cur.kinds.push(kind);
     return this.hint();
+  }
+  // A mistake worth remembering that is not a miss.
+  note(kind) {
+    if (kind && !this.cur.kinds.includes(kind)) this.cur.kinds.push(kind);
   }
   hint() {
     this.cur.help = Math.min(3, this.cur.help + 1);

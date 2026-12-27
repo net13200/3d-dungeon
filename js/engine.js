@@ -12,8 +12,14 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = true;
 export const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 160);
-camera.rotation.set(-PITCH, 0, 0);
-const forward = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+const forward = new THREE.Vector3();
+// Most rooms share one angle; a view may ask for a steeper one (the chessboard).
+function tilt(pitch = PITCH) {
+  camera.rotation.set(-pitch, 0, 0);
+  camera.updateMatrixWorld();
+  forward.set(0, 0, -1).applyEuler(camera.rotation);
+}
+tilt();
 
 let view = null;
 let time = 0;
@@ -169,7 +175,8 @@ function step(dt) {
   if (!view) return;
   view.tick(dt, time);
   if (view.follows) aim();
-  if (!landed) {
+  if (view.fly) view.fly(camera, dt, time);
+  else if (!landed) {
     camera.position.copy(goal);
     landed = true;
   } else camera.position.lerp(goal, 1 - Math.exp(-dt * 3.2));
@@ -187,6 +194,8 @@ export function run(on) {
 export function show(v) {
   const old = view;
   view = v;
+  tilt(v.pitch);
+  camera.up.set(0, 1, 0);
   v.layout?.();
   applyQuality();
   aim(true);
@@ -261,13 +270,23 @@ export function floorAt(x, y, height = 0) {
 }
 
 let grab = null;
+// Flying: where the finger is, from −1 to 1 each way.
+function steer(e, on) {
+  const { w, h } = size();
+  view.steer(on ? (e.clientX / w) * 2 - 1 : 0, on ? 1 - (e.clientY / h) * 2 : 0);
+}
 canvas.addEventListener("pointerdown", (e) => {
+  if (view?.steer) {
+    canvas.setPointerCapture?.(e.pointerId);
+    steer(e, true);
+  }
   if (!view || grab || view.busy) return;
   canvas.setPointerCapture?.(e.pointerId);
   focus = -1;
   grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: pick(e.clientX, e.clientY), drag: null, moved: false };
 });
 canvas.addEventListener("pointermove", (e) => {
+  if (view?.steer && e.buttons) steer(e, true);
   if (!grab || e.pointerId !== grab.id) return;
   if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 12) {
     grab.moved = true;
@@ -276,6 +295,7 @@ canvas.addEventListener("pointermove", (e) => {
   grab.drag?.move(floorAt(e.clientX, e.clientY, 1.2));
 });
 const release = (e, cancelled) => {
+  if (view?.steer) steer(e, false);
   if (!grab || e.pointerId !== grab.id) return;
   const g = grab;
   grab = null;
@@ -294,6 +314,8 @@ let focus = -1;
 export const focused = () => (focus >= 0 ? live()[focus] : null);
 window.addEventListener("keydown", (e) => {
   if (!view || e.target !== document.body) return;
+  const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (view.steer && way) return view.steer(way[0] * 0.8, way[1] * 0.8);
   const list = live();
   const dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (dir && list.length) {
@@ -315,6 +337,8 @@ window.addEventListener("keydown", (e) => {
     list[focus].tap();
   }
 });
+
+window.addEventListener("keyup", (e) => view?.steer && /^Arrow/.test(e.key) && view.steer(0, 0));
 
 // Light shared by every room: warm lamp from the front, cool fill from above.
 export function lights(scene, { reach = 12, at = [0, 0, 0] } = {}) {

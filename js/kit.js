@@ -96,6 +96,64 @@ export function sign(w, h, px, draw, { transparent = false } = {}) {
   m.redraw(draw);
   return m;
 }
+// A stone with a picture on its face (towards +z). One draw call, lit like the rest.
+const blocks = new Map();
+export function tile(w, h, d, draw, px = 128) {
+  const id = [w, h, d].join();
+  if (!blocks.has(id)) {
+    const g = part(block(w, h, d, Math.min(w, h, d) * 0.16), "#ffffff");
+    g.deleteAttribute("color");
+    const p = g.attributes.position;
+    const uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) uv.set([p.getX(i) / w + 0.5, p.getY(i) / h + 0.5], i * 2);
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    blocks.set(id, g);
+  }
+  const c = document.createElement("canvas");
+  c.width = Math.round(w >= h ? px : (px * w) / h);
+  c.height = Math.round(w >= h ? (px * h) / w : px);
+  const ctx = c.getContext("2d");
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const m = new THREE.Mesh(blocks.get(id), new THREE.MeshLambertMaterial({ map: tex }));
+  m.redraw = (fn) => {
+    ctx.clearRect(0, 0, c.width, c.height);
+    fn(ctx, c.width, c.height);
+    tex.needsUpdate = true;
+  };
+  m.drop = () => {
+    m.removeFromParent();
+    tex.dispose();
+    m.material.dispose();
+  };
+  m.redraw(draw);
+  return m;
+}
+// One centred line that always fits. Hebrew runs right to left, numbers never do.
+export function label(c, s, x, y, size, color, { max = Infinity, rtl = false } = {}) {
+  c.direction = rtl ? "rtl" : "ltr";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = color;
+  c.font = `800 ${Math.round(size)}px ${FONT}`;
+  const w = c.measureText(s).width;
+  if (w > max) c.font = `800 ${Math.floor((size * max) / w)}px ${FONT}`;
+  c.fillText(s, x, y);
+  c.direction = "ltr";
+}
+// A stone face: a letter, a number or a short word.
+export const face = (s, { bg = "#e9e0f7", ink = "#3a2e5c", edge = null, size = 0.68 } = {}) => (c, w, h) => {
+  c.fillStyle = bg;
+  c.fillRect(0, 0, w, h);
+  if (edge) {
+    c.strokeStyle = edge;
+    c.lineWidth = Math.min(w, h) * 0.09;
+    const k = c.lineWidth * 0.95;
+    c.strokeRect(k, k, w - 2 * k, h - 2 * k);
+  }
+  label(c, s, w / 2, h * 0.53, h * size, ink, { max: w * 0.82, rtl: /[א-ת]/.test(s) });
+};
 export const FONT = '"Noto Sans Hebrew", "Arial Hebrew", sans-serif';
 export function plate(ctx, w, h, bg, edge, r = 0.18) {
   const k = Math.min(w, h);
@@ -176,5 +234,13 @@ export const scaleShape = () => {
   const s = new THREE.Shape();
   s.moveTo(0, -0.5).quadraticCurveTo(0.5, -0.1, 0.42, 0.28).quadraticCurveTo(0.2, 0.5, 0, 0.44).quadraticCurveTo(-0.2, 0.5, -0.42, 0.28).quadraticCurveTo(-0.5, -0.1, 0, -0.5);
   return new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 6 });
+};
+export const THEMES = {
+  vault: { bg: "#1a1430", floor: "#8a7455", wall: "#7b6590", rug: "#b0506a" },
+  stairs: { bg: "#16203c", floor: "#6f86ad", wall: "#5f77a3", rug: "#4f6fc0" },
+  crystals: { bg: "#1c1238", floor: "#6b5c94", wall: "#5e4a8c", rug: "#8a4fb8" },
+  forge: { bg: "#2a1626", floor: "#8a6a5c", wall: "#7d5560", rug: "#c2603a" },
+  bridge: { bg: "#101c2e", floor: "#56806c", wall: "#456a70", rug: "#3f8a66" },
+  statues: { bg: "#1b1a30", floor: "#8d89a6", wall: "#77739a", rug: "#6a639c" },
 };
 export const CHAMBER_COLORS = { door: "#e39a4f", twist: "#a9c3e8", treasure: "#ffd257" };

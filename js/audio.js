@@ -157,6 +157,10 @@ export const sfx = {
     tone(300, 0, 0.28, { to: 150, gain: 0.1 });
     tone(180, 0.16, 0.3, { to: 270, gain: 0.08 });
   },
+  yawn: () => tone(330, 0, 0.7, { to: 175, gain: 0.07, type: "triangle", attack: 0.15 }),
+  bell: () => [523, 1047, 1568].forEach((f, i) => tone(f, i * 0.02, 2.2 - i * 0.5, { gain: 0.09 - i * 0.025 })),
+  slide: () => tone(140, 0, 0.35, { to: 110, gain: 0.1, type: "triangle" }),
+  whoosh: () => tone(180, 0, 1.2, { to: 420, gain: 0.05, type: "triangle", attack: 0.4 }),
   sneeze: () => {
     tone(420, 0, 0.3, { to: 700, gain: 0.06 });
     tone(900, 0.32, 0.22, { to: 300, gain: 0.1, type: "triangle" });
