@@ -9,10 +9,10 @@ import { ROOMS } from "../js/config.js";
 const PI = Math.PI;
 const R = 8;
 const ANGLES = [-36, 36, -74, 74, -112, 112].map((d) => (d * PI) / 180);
-const COLORS = { vault: "#ffc93c", stairs: "#7ab8ff", crystals: "#d58bff", forge: "#ff8a5c", bridge: "#c9f26b", statues: "#e8e2f4" };
+export const COLORS = { vault: "#ffc93c", stairs: "#7ab8ff", crystals: "#d58bff", forge: "#ff8a5c", bridge: "#c9f26b", statues: "#e8e2f4" };
 
 // The picture above each door says what is behind it, without words.
-function emblem(id, c) {
+export function emblem(id, c) {
   switch (id) {
     case "vault":
       return [part(cyl(0.42, 0.42, 0.14, 14), c, [0, 0, 0], [PI / 2, 0, 0]), part(star(0.24), "#fff3c0", [0, 0, 0.08])];
@@ -57,9 +57,9 @@ function door(id, awake) {
 
 export class Hub extends Walk {
   // on: { room(id), asleep(), gate() }; done: ids of rooms whose scale is earned
-  constructor({ on, done, golden, from = null }) {
+  constructor({ on, done, awake = false, from = null }) {
     const blocks = [{ x: 0, z: 0, r: 1.9 }];
-    super({ area: { inside: (x, z) => Math.hypot(x, z) < R - 0.9 && z < 6.4, blocks }, golden });
+    super({ area: { inside: (x, z) => Math.hypot(x, z) < R - 0.9 && z < 6.4, blocks } });
     this.follows = true;
     lights(this.scene, { reach: 11 });
 
@@ -80,7 +80,7 @@ export class Hub extends Walk {
     ROOMS.forEach((room, i) => {
       const a = ANGLES[i];
       const spot = (r, side = 0) => [Math.sin(a) * r + Math.cos(a) * side, -Math.cos(a) * r + Math.sin(a) * side];
-      const d = door(room.id, room.ready);
+      const d = door(room.id, true);
       const [x, z] = spot(R + 0.25);
       d.position.set(x, 0, z);
       d.rotation.y = -a;
@@ -95,7 +95,7 @@ export class Hub extends Walk {
         tap: () =>
           this.walk(fx, fz, () => {
             this.hero.face = Math.atan2(x - fx, z - fz);
-            room.ready ? on.room(room.id) : on.asleep(room.id);
+            on.room(room.id);
           }),
       });
       const solved = done.includes(room.id);
@@ -104,7 +104,7 @@ export class Hub extends Walk {
         const [px, pz] = spot(R + 0.35, side);
         f.position.set(px, 2.5, pz);
         f.rotation.y = -a;
-        f.lit(solved || room.ready);
+        f.lit(true);
         this.scene.add(f);
         this.torches.push(f);
         if (solved) {
@@ -128,7 +128,15 @@ export class Hub extends Walk {
     // The gate of the great dragon, with room for six scales.
     const stone = "#8f82b8";
     const g = [part(block(1, 4.6, 1), stone, [-2, 2.3, 0]), part(block(1, 4.6, 1), stone, [2, 2.3, 0]), part(block(5.2, 0.9, 1.1), "#a99cd0", [0, 4.9, 0])];
-    for (let i = 0; i < 6; i++) g.push(part(box(0.5, 4.4, 0.3), i % 2 ? "#54407f" : "#5f4a8e", [-1.25 + i * 0.5, 2.2, -0.1]));
+    // With all six scales it stands open, and warm light comes out.
+    const open = done.length === ROOMS.length;
+    if (open) {
+      for (const k of [-1, 1]) for (let i = 0; i < 3; i++) g.push(part(box(0.12, 4.4, 0.5), i % 2 ? "#54407f" : "#5f4a8e", [k * 1.45, 2.2, 0.2 + i * 0.5]));
+      const l = glowing([part(new THREE.PlaneGeometry(3, 4.4), awake ? "#bfe8ff" : "#ffdf9a", [0, 2.2, -R - 0.15])]);
+      const h = halo(awake ? "#bfe8ff" : "#ffd98a", 9, 0.6);
+      h.position.set(0, 2.6, -R + 0.8);
+      this.scene.add(l, h);
+    } else for (let i = 0; i < 6; i++) g.push(part(box(0.5, 4.4, 0.3), i % 2 ? "#54407f" : "#5f4a8e", [-1.25 + i * 0.5, 2.2, -0.1]));
     g.push(part(tor(0.85, 0.09, 6, 24), "#ffc96b", [0, 2.5, 0.1]), part(cone(0.25, 0.8, 5), stone, [-1.9, 5.7, 0], [0, 0, 0.25]), part(cone(0.25, 0.8, 5), stone, [1.9, 5.7, 0], [0, 0, -0.25]));
     s.push(...g.map((k) => k.translate(0, 0, -R - 0.1)));
     ROOMS.forEach((room, i) => {
@@ -147,12 +155,12 @@ export class Hub extends Walk {
     this.targets.push({ id: "gate", pos: new THREE.Vector3(0, 2.4, -R + 0.2), size: new THREE.Vector3(3.6, 4.8, 1.6), tap: () => this.walk(0, -R + 1.6, () => ((this.hero.face = PI), on.gate())) });
     this.scene.add(mesh(s, { cast: false }));
 
-    const awake = done.length;
-    this.heart = (awake ? glowing : mesh)([crystal(awake ? "#ffe3a0" : "#8a7cc0")]);
+    const count = done.length;
+    this.heart = (count ? glowing : mesh)([crystal(count ? "#ffe3a0" : "#8a7cc0")]);
     this.heart.position.y = 0.6;
     this.heart.scale.setScalar(1.5);
     this.scene.add(this.heart);
-    this.glowHeart = halo("#ffd98a", 3 + awake, awake ? 0.6 : 0.12);
+    this.glowHeart = halo("#ffd98a", 3 + count, count ? 0.6 : 0.12);
     this.glowHeart.position.y = 1.4;
     this.scene.add(this.glowHeart);
 
@@ -175,7 +183,7 @@ export class Hub extends Walk {
   }
   live(dt, t) {
     this.torches.forEach((f) => f.tick(t));
-    this.doors.forEach((d, i) => ROOMS[i].ready && (d.emblem.rotation.y = Math.sin(t * 1.4) * 0.5));
+    this.doors.forEach((d, i) => (d.emblem.rotation.y = Math.sin(t * 1.4 + i) * 0.5));
     this.heart.rotation.y = t * 0.2;
     let at = 0;
     for (const f of this.friends) f.tick(dt, t, this.spots.slice(at % 2));

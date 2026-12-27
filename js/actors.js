@@ -55,7 +55,7 @@ class Walker {
 }
 
 export class Hero extends Walker {
-  constructor(golden = has("vault")) {
+  constructor() {
     super(5.2);
     const skin = "#f2c09a";
     const coat = "#2f8f83";
@@ -99,7 +99,7 @@ export class Hero extends Walker {
     this.light = new THREE.PointLight("#ffc070", 9, 7, 1.7);
     this.light.position.set(0.4, 1.3, 0.5);
     this.group.add(this.light);
-    this.setLantern(golden);
+    this.setLantern(has("vault"));
   }
   setLantern(golden) {
     this.lantern.clear();

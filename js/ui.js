@@ -3,7 +3,7 @@ import * as store from "./store.js";
 import * as audio from "./audio.js";
 import { setLevel } from "./match.js";
 import { GAME_NAME, ROOMS, CHAMBERS, MAX_LEVEL } from "./config.js";
-import { LEVELS, MISTAKES } from "../puzzles/vault.js";
+import { PUZZLES, mistakeText } from "../puzzles/index.js";
 import { PHRASES, REVIEWED } from "./phrases.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -122,7 +122,7 @@ export function title({ onPlay, onParents, onSettings }) {
 
 // ---------- First set-up (by a parent) ----------
 export function setup(onDone) {
-  const ex = [1, 2, 3].map((lv) => `<label class="pick"><input type="radio" name="lv" value="${lv}" ${lv === 2 ? "checked" : ""}/><span><b>${["קצת יותר קל", "כמו בסוף ״חשבון״", "מאתגר"][lv - 1]}</b><bdi dir="ltr">${LEVELS.door[lv - 1].ex}</bdi></span></label>`).join("");
+  const ex = [1, 2, 3].map((lv) => `<label class="pick"><input type="radio" name="lv" value="${lv}" ${lv === 2 ? "checked" : ""}/><span><b>${["קצת יותר קל", "כמו בסוף ״חשבון״", "מאתגר"][lv - 1]}</b><bdi dir="ltr">${PUZZLES.vault.LEVELS.door[lv - 1].ex}</bdi></span></label>`).join("");
   open(
     `<form class="card" id="setup">
        <h1>${esc(GAME_NAME)}</h1>
@@ -184,16 +184,16 @@ export function parents({ onClose, onChange }) {
     panel.scrollTop = y;
   };
   const rooms = ROOMS.map((r) => {
-    if (!r.ready) return `<section><h3>${esc(r.name)}</h3><p class="small">בקרוב</p></section>`;
+    const { LEVELS } = PUZZLES[r.id];
     const m = st.rooms[r.id].match;
     const s = store.summary(r.id);
     const lv = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
     return `<section><h3>${esc(r.name)}</h3>
       <p>${s.total ? `נפתרו ${s.solved} חידות. בניסיון הראשון: <b>${s.first}%</b> (מתוך ${s.window} האחרונות).` : "עוד לא שיחקו כאן."}</p>
       ${s.total ? `<p class="small">המטרה היא 60–80%. ${s.first > 80 ? "כרגע זה קל." : s.first < 50 ? "כרגע זה קשה." : ""}</p>` : ""}
-      ${s.kinds.length ? `<p>טעויות נפוצות:</p><ul>${s.kinds.map(([k, n]) => `<li>${esc(MISTAKES[k] || k)} (${n})</li>`).join("")}</ul>` : ""}
+      ${s.kinds.length ? `<p>טעויות נפוצות:</p><ul>${s.kinds.map(([k, n]) => `<li>${esc(mistakeText(r.id, k))} (${n})</li>`).join("")}</ul>` : ""}
       <p>רמה:</p><div class="seg" role="group">${lv.map((n) => `<button data-lv="${n}" data-r="${r.id}" aria-pressed="${n === m.level}">${n}</button>`).join("")}</div>
-      <table>${CHAMBERS.map((c) => `<tr><th>${CH_NAME[c]}</th><td>${LEVELS[c][m.level - 1].d}</td><td><bdi dir="ltr">${LEVELS[c][m.level - 1].ex}</bdi></td></tr>`).join("")}</table>
+      <table>${CHAMBERS.map((c) => `<tr><th>${CH_NAME[c]}</th><td>${LEVELS[c][m.level - 1].d}</td><td><bdi dir="${/[א-ת]/.test(LEVELS[c][m.level - 1].ex) ? "rtl" : "ltr"}">${LEVELS[c][m.level - 1].ex}</bdi></td></tr>`).join("")}</table>
       <label class="switch"><input type="checkbox" data-auto="${r.id}" ${m.auto ? "checked" : ""}/> להתאים את הרמה אוטומטית</label></section>`;
   }).join("");
   const sg = store.summary("sign");

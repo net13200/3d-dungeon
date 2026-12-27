@@ -185,7 +185,7 @@ class Pieces {
 export class Vault {
   /* session: js/session.js; speak(names…) says phrases and shows captions;
    * on: { done(result) } when the chamber is finished; met: explanations heard */
-  constructor({ session, speak, on, golden, met, ch }) {
+  constructor({ session, speak, on, met, ch }) {
     Object.assign(this, { session, speak, on, met, ch });
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#1a1430");
@@ -194,7 +194,7 @@ export class Vault {
     lights(this.scene, { reach: 12, at: [0, 0, 0] });
     this.dial = [0, 0, 0];
     this.touched = [false, false, false];
-    this.build(golden);
+    this.build();
     this.pieces = new Pieces(this.scene);
     this.makeTargets();
   }
@@ -203,7 +203,7 @@ export class Vault {
   }
 
   // ---------- Building ----------
-  build(golden) {
+  build() {
     const add = (o) => (this.scene.add(o), o);
     this.room = add(new THREE.Group());
     this.room.add(mesh([floorTiles(34, 26, 1.7, "#6f5f86"), wall(34, 7, "#6d5a92", 5).map((g) => g.translate(0, 0, -10.4))], { cast: false }));
@@ -244,6 +244,7 @@ export class Vault {
       const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: new THREE.MeshLambertMaterial({ color: "#584a7c" }) });
       this.door.add(m);
       m.position.set((1 - k) * 0.7, 2.45, 0.2);
+      m.visible = !this.session.single;
       return m;
     });
 
@@ -293,7 +294,7 @@ export class Vault {
     this.dust = add(new THREE.InstancedMesh(part(ico(0.09, 0), "#ffffff"), new THREE.MeshBasicMaterial({ color: "#ffe3a0", transparent: true, opacity: 0.85 }), 24));
     this.dust.frustumCulled = false;
     this.dust.visible = false;
-    this.hero = new Hero(golden);
+    this.hero = new Hero();
     this.pal = new Hatchling();
     add(this.hero.group);
     add(this.pal.group);

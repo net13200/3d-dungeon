@@ -27,6 +27,8 @@ export class Room {
     this.torches = [];
     this.ring = this.add(glowing([part(tor(1, 0.07, 6, 36), "#fff0a0", [0, 0, 0], [PI / 2, 0, 0])]));
     this.ring.visible = false;
+    // A wide circle needs a thinner line.
+    this.ringShapes = [this.ring.geometry, part(tor(1, 0.022, 6, 48), "#fff0a0", [0, 0, 0], [PI / 2, 0, 0])];
     this.focusRing = this.add(glowing([part(tor(1, 0.05, 5, 28), "#ffffff", [0, 0, 0], [PI / 2, 0, 0])]));
     this.dust = this.add(new THREE.InstancedMesh(part(ico(0.09, 0), "#ffffff"), new THREE.MeshBasicMaterial({ color: "#ffe3a0", transparent: true, opacity: 0.85 }), 24));
     this.dust.frustumCulled = false;
@@ -202,6 +204,7 @@ export class Room {
   point(pos, r = 1.6, secs = 5) {
     this.ring.position.set(pos.x, pos.y + 0.35, pos.z);
     this.ring.size = r;
+    this.ring.geometry = this.ringShapes[r > 2.5 ? 1 : 0];
     this.ring.visible = true;
     this.ringLeft = secs;
     this.pal.play("point");

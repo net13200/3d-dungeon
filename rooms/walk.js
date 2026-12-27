@@ -7,14 +7,14 @@ import { mesh, glowing, part, tor, cyl, halo } from "../js/kit.js";
 import { sfx } from "../js/audio.js";
 
 export class Walk {
-  constructor({ area, golden, background = "#1b1533" }) {
+  constructor({ area, background = "#1b1533" }) {
     this.area = area;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(background);
     this.targets = [];
     this.busy = false;
     this.then = null;
-    this.hero = new Hero(golden);
+    this.hero = new Hero();
     this.pal = new Hatchling();
     this.scene.add(this.hero.group, this.pal.group);
     this.mark = glowing([part(tor(0.42, 0.045, 5, 24), "#ffe08a", [0, 0, 0], [Math.PI / 2, 0, 0])]);

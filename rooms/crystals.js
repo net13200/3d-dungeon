@@ -57,7 +57,7 @@ const FURNITURE = {
 
 export class Crystals extends Room {
   build() {
-    const g = [[-6.3, -4, 1.7], [6.2, -6, 2.2], [-6.5, 2.4, 1.3], [6.5, 1.2, 1.5], [6.4, 6.5, 1.2], [-6.3, 7.5, 1.6]].flatMap(([x, z, s], i) => crystal(["#d58bff", "#7ab8ff", "#ff9bd0"][i % 3]).map((q) => q.scale(s, s, s).translate(x, 0, z)));
+    const g = [[-6.3, -8, 1.7], [6.2, -6, 2.2], [-10.8, 0.4, 1.3], [10.9, -0.6, 1.5], [9.6, -5, 1.2], [-9.4, -5.4, 1.6]].flatMap(([x, z, s], i) => crystal(["#d58bff", "#7ab8ff", "#ff9bd0"][i % 3]).map((q) => q.scale(s, s, s).translate(x, 0, z)));
     this.hall({ back: -9.4, extra: g });
     this.torch(5.4, 3, -9.2);
     this.big = this.add(mesh(crystal("#9a7ae0")));
@@ -74,14 +74,14 @@ export class Crystals extends Room {
   }
   layout() {
     const w = this.wide;
-    this.cx = w ? -5 : 0;
-    this.door.position.set(this.key ? (w ? -5 : 0) : w ? -1.6 : 2.9, 1.9, -8.9);
-    this.big.position.set(this.cx, 0, -6.4);
+    this.cx = w ? -5.2 : 0;
+    this.door.position.set(this.key ? (w ? 2 : 0) : w ? 1 : 2.9, 1.9, w ? -7.8 : -8.9);
+    this.big.position.set(this.cx, 0, -6.2);
     this.shine.position.set(this.cx, 1.6, -6);
     this.big.visible = this.shine.visible = !this.key;
     this.board.visible = this.key;
-    this.board.position.set(w ? -7.2 : 0, w ? 1.6 : 2.6, w ? -4 : -5.6);
-    this.board.scale.setScalar(w ? 0.86 : 1);
+    this.board.position.set(w ? -6.3 : 0, w ? 1.5 : 2.6, w ? -2.6 : -5.6);
+    this.board.scale.setScalar(w ? 1.08 : 1);
     this.keys?.layout();
     this.roots.forEach((t, i) => t.position.copy(this.rootSpot(i)));
     this.tablets.forEach((t, i) => t.position.copy(t.used ? this.branch(t.branch) : this.tabletAt(i)));
@@ -90,8 +90,8 @@ export class Crystals extends Room {
       this.hero.place(w ? 5 : 0, w ? -4.6 : -2.6, 0.2);
       this.pal.place(w ? 5.9 : 0.9, w ? -4 : -1.8, -0.4);
     } else {
-      this.hero.place(this.cx + 3.2, -6.2, -1);
-      this.pal.place(this.cx - 3.2, -6.2, 0.7);
+      this.hero.place(this.cx + (w ? 3.6 : 3.2), w ? -4.4 : -6.2, -1);
+      this.pal.place(this.cx - 3.2, w ? -4.6 : -6.2, 0.7);
     }
     this.place();
   }
@@ -99,21 +99,21 @@ export class Crystals extends Room {
     if (this.leaving) return this.leaveFrame();
     if (this.key) {
       const rows = Math.ceil((this.p?.spots.length || 6) / 2);
-      return { points: this.wide ? [v3(-11.3, 3, -4.8), v3(-11.3, 0, -2), v3(9, 1.8, -5), v3(9.2, 0, -3.4 + rows * 2.5)] : [v3(-4.7, 3.9, -6.6), v3(4.7, 3.9, -6.6), v3(-4.5, 0, -0.2 + rows * 2.5), v3(4.5, 0, -0.2 + rows * 2.5)] };
+      return { points: this.wide ? [v3(-11, 3, -4.4), v3(-11, 0, -2), v3(9, 1.8, -5), v3(9.2, 0, -3.4 + rows * 2.5)] : [v3(-4.7, 3.9, -6.6), v3(4.7, 3.9, -6.6), v3(-4.5, 0, -0.2 + rows * 2.5), v3(4.5, 0, -0.2 + rows * 2.5)] };
     }
-    return { points: this.wide ? [v3(-9.8, 3, -7), v3(-9.8, 0, 0.6), v3(9.9, 0.4, -5), v3(9.9, 0.4, 3.4)] : [v3(-4.8, 3.4, -7.6), v3(4.8, 3.4, -7.6), v3(-4.8, 0.3, 8), v3(4.8, 0.3, 8)] };
+    return { points: this.wide ? [v3(-9.4, 2, -4.6), v3(9.4, 2, -4.6), v3(-9.2, 0.4, 2.9), v3(9.2, 0.4, 2.9)] : [v3(-4.8, 3.4, -7.6), v3(4.8, 3.4, -7.6), v3(-4.8, 0.3, 8), v3(4.8, 0.3, 8)] };
   }
   // The crystal's three letters, right to left, and the three words around them.
   rootSpot(i) {
-    return v3(this.cx + (1 - i) * 1.7, 0.6, -3.9);
+    return v3(this.cx + (1 - i) * 1.7, 0.6, this.wide ? -2.9 : -3.9);
   }
   branch(i) {
-    return v3(this.cx + (1 - i) * 3.1, 0.5, -1.7);
+    return this.wide ? v3(4.2 + (1 - i) * 3.3, 0.5, -2.9) : v3((1 - i) * 3.1, 0.5, -1.7);
   }
   tabletAt(i) {
     const row = Math.floor(i / 2);
-    const x = (i % 2 ? -1 : 1) * 2.35;
-    return this.wide ? v3(5.2 + x, 0.45, -3.6 + row * 2) : v3(x, 0.45, 0.9 + row * 2);
+    if (this.wide) return v3((1.5 - (i % 4)) * 4.6, 0.45, -0.1 + Math.floor(i / 4) * 2);
+    return v3((i % 2 ? -1 : 1) * 2.35, 0.45, 0.9 + row * 2);
   }
   spotAt(i) {
     const row = Math.floor(i / 2);
@@ -152,8 +152,8 @@ export class Crystals extends Room {
         t.position.copy(this.branch(i));
         return t;
       });
-      const onto = (over, at) => (over ? /^root/.test(over.id) : at && (this.wide ? at.x < 0 : at.z < 0));
-      this.keys = new Keys(this, p.letters, { at: () => (this.wide ? { x: 5.2, z: -2.4 } : { x: 0, z: 1.6 }), tap: (i) => this.letter(i), drag: true, onto, colors: STONE });
+      const onto = (over, at) => (over ? /^root/.test(over.id) : at && at.z < (this.wide ? -1.2 : 0));
+      this.keys = new Keys(this, p.letters, { at: () => ({ x: 0, z: this.wide ? -0.1 : 1.6 }), tap: (i) => this.letter(i), drag: true, onto, colors: STONE });
     }
     this.layout();
     this.on.camera();
@@ -175,7 +175,7 @@ export class Crystals extends Room {
       t.home = i;
       t.position.copy(this.tabletAt(i)).setY(5);
       this.fly(t, this.tabletAt(i), { dur: 0.5, delay: i * 0.05, arc: 0 });
-      this.target({ id: "tablet" + i, size: [4.3, 0.8, 1.95], at: () => this.tabletAt(i), off: () => t.used, tap: () => this.bring(t), drag: () => t, onto: (over, at) => !over && at && (this.wide ? at.x < 0 : at.z < -0.4) });
+      this.target({ id: "tablet" + i, size: [4.3, 0.8, 1.95], at: () => this.tabletAt(i), off: () => t.used, tap: () => this.bring(t), drag: () => t, onto: (over, at) => !over && at && at.z < (this.wide ? -1.2 : -0.4) });
     });
     // Tablets on the crystal come first in the list; their own places do not move.
     this.tabletAt0 = base;
@@ -192,7 +192,7 @@ export class Crystals extends Room {
   howTo() {
     if (this.p.kind === "key") return { name: "crKey", list: [] };
     if (this.p.kind === "family") return { name: "crHowFamily", list: [["crHowFamily", this.rootSpot(1), 2.4]] };
-    return { name: "crHowRoot", list: [["crHowRoot", this.keys ? this.keys.spot(1) : this.rootSpot(1), 1.4]] };
+    return { name: "crHowRoot", list: [["crHowRoot", this.keys ? this.keys.middle : this.rootSpot(1), 3.4]] };
   }
 
   // ---------- Words ----------

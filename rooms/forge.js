@@ -40,10 +40,11 @@ export class Forge extends Room {
   }
   layout() {
     const w = this.wide;
-    this.door.position.set(w ? -2.4 : -2.7, 1.9, -8.9);
-    this.anvil.position.set(w ? -4.6 : 2, 0, w ? -5.4 : -6);
-    this.hero.place(this.anvil.position.x + 2.3, this.anvil.position.z - 0.4, -0.9);
-    this.pal.place(this.anvil.position.x - 2.6, this.anvil.position.z + 0.5, 0.6);
+    this.door.position.set(w ? 1.4 : -2.7, 1.9, w ? -7.6 : -8.9);
+    this.anvil.position.set(w ? -7.6 : 2, 0, w ? -2.9 : -6);
+    const { x, z } = this.anvil.position;
+    this.hero.place(w ? x - 1.6 : x + 2.3, w ? z - 2 : z - 0.4, w ? 0.5 : -0.9);
+    this.pal.place(w ? x + 1.4 : x - 2.6, w ? z - 2 : z + 0.5, w ? -0.4 : 0.6);
     this.keys?.layout();
     this.slots.forEach((s, i) => s.position.copy(this.slotAt(i)));
     this.shelf.forEach((o, i) => o.position.copy(this.shelfAt(i)));
@@ -51,19 +52,20 @@ export class Forge extends Room {
   }
   frame() {
     if (this.leaving) return this.leaveFrame();
-    const z = this.rows * 1.8;
-    return { points: this.wide ? [v3(-9.7, 3, -7.4), v3(-9.7, 0, 0.9), v3(9.9, 0.4, -4.6), v3(9.9, 0.4, -4.1 + z), v3(0, 3.4, -7.4)] : [v3(-4.7, 3.7, -8.2), v3(4.7, 3.7, -8.2), v3(-4.8, 0.4, 0.5 + z), v3(4.8, 0.4, 0.5 + z)] };
+    const z = (this.keys?.rows || 3) * 1.8;
+    return { points: this.wide ? [v3(-9.4, 2.2, -3.6), v3(9, 2.2, -3.6), v3(-9.2, 0.4, -1 + z), v3(9, 0.4, -1 + z)] : [v3(-4.7, 3.7, -8.2), v3(4.7, 3.7, -8.2), v3(-4.8, 0.4, 0.5 + z), v3(4.8, 0.4, 0.5 + z)] };
   }
   shelfAt(i) {
-    return this.wide ? v3(-8.8 + i * 2.1, 0, -7.2) : v3(-4.1 + i * 1.7, 0, -5.2);
+    return this.wide ? v3(5.6 + i * 2, 0, -5.4) : v3(-4.1 + i * 1.7, 0, -5.2);
   }
   // Where letter i of the typed row lies: right to left, a second word in its own row.
   slotAt(i) {
     const row = this.row(i);
     const w = Math.min(1.36, 9.3 / Math.max(5, row.n));
-    const cx = this.wide ? -5 : 0;
+    // Lying down there is room for two words side by side.
+    if (this.wide) return v3(this.p.slots ? 1.7 + ((this.cells().length - 1) / 2 - i) * 1.3 : 8.6 - i * 1.3, 0.5, -2.7);
     const right = this.p.slots ? ((row.n - 1) / 2) * w : 4.65 - w / 2;
-    return v3(cx + right - row.k * w, 0.5, (this.wide ? -2.2 : -2.7) + (this.two ? row.r * 1.75 - 0.9 : 0) + (this.wide ? 0.6 : 0));
+    return v3(right - row.k * w, 0.5, -2.7 + (this.two ? row.r * 1.75 - 0.9 : 0));
   }
   row(i) {
     const cells = this.cells();
@@ -83,9 +85,8 @@ export class Forge extends Room {
     this.typed = p.slots ? [...p.w].map((c) => (c === " " ? " " : null)) : [];
     this.keys?.drop();
     const labels = p.stones || [...ALEPHBET, ...FINALS, ...(this.two ? ["␣"] : [])];
-    this.rows = Math.ceil(labels.length / 6);
-    const onto = (over, at) => (over ? /^(slot|strike)/.test(over.id) : at && (this.wide ? at.x < 0 : at.z < -0.6));
-    this.keys = new Keys(this, labels, { at: () => (this.wide ? { x: 5.2, z: -3.4 } : { x: 0, z: 1 }), tap: (i) => this.type(i), drag: true, onto });
+    const onto = (over, at) => (over ? /^(slot|strike)/.test(over.id) : at && at.z < -0.6);
+    this.keys = new Keys(this, labels, { cols: () => (this.wide ? 10 : 6), at: () => ({ x: 0, z: this.wide ? -0.2 : 1 }), tap: (i) => this.type(i), drag: true, onto, pitch: labels.length > 24 ? 1.65 : 1.56 });
     if (!this.hammerTarget) this.hammerTarget = this.target({ id: "strike", size: [3.4, 2.4, 2.2], at: () => this.anvil.position.clone().setY(1.2), tap: () => this.strike() });
     this.draw();
     this.on.camera();
@@ -120,7 +121,7 @@ export class Forge extends Room {
     return this.two ? ["foSpell", w, again] : ["foWrite", w, say("s." + this.p.w, this.x.say, ""), again];
   }
   howTo() {
-    const list = [["foHow", this.keys.spot(1), 1.2], ["foStrike", this.anvil.position, 1.9]];
+    const list = [["foHow", this.keys.middle, 3.6], ["foStrike", this.anvil.position, 1.9]];
     if (this.two && !this.p.slots) list.splice(1, 0, ["foSpace", this.keys.spot(27), 1]);
     return { name: this.two && !this.p.slots ? "foSpace" : "foHow", list };
   }
@@ -213,7 +214,7 @@ export class Forge extends Room {
   // ---------- Help ----------
   look(info) {
     if (!info) {
-      this.point(this.keys.spot(1), 1.2);
+      this.point(this.keys.middle, 3.6);
       return this.speak("foListen", this.riddle()[1]);
     }
     this.speak("almost", { missing: "foMissing", extra: "foExtra", final: "foFinal" }[info.kind] || (info.rule === "sound" ? "foSound" : "foOther"));

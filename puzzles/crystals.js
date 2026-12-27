@@ -143,8 +143,8 @@ export function clues(spots) {
     add("notWhere", `לא ${WHERE[w][0]}`, `לֹא ${WHERE[w][1]}`, (s) => PLACES[s.kind].where !== w);
   }
   for (const c of new Set(spots.map((s) => s.color))) {
-    add("where", `ליד משהו ${HUES[c][0][0]}`, `לְיַד מַשֶּׁהוּ ${HUES[c][0][1]}`, (s) => s.color === c);
-    add("notWhere", `לא ליד משהו ${HUES[c][0][0]}`, `לֹא לְיַד מַשֶּׁהוּ ${HUES[c][0][1]}`, (s) => s.color !== c);
+    add("where", `במחבוא ${HUES[c][0][0]}`, `בְּמַחֲבוֹא ${HUES[c][0][1]}`, (s) => s.color === c);
+    add("notWhere", `לא במחבוא ${HUES[c][0][0]}`, `לֹא בְּמַחֲבוֹא ${HUES[c][0][1]}`, (s) => s.color !== c);
   }
   for (const d of ["r", "l"]) {
     add("where", SIDES[d][0], SIDES[d][1], (s) => s.side === d);

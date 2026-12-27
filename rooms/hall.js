@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { Walk } from "./walk.js";
 import { lights, landscape, tween, ease } from "../js/engine.js";
-import { mesh, glowing, part, halo, box, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
+import { THEMES, crystal, cone, mesh, glowing, part, halo, box, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
 import { CHAMBERS } from "../js/config.js";
 
 const PI = Math.PI;
@@ -23,6 +23,22 @@ function picture(name, r) {
   if (name === "crown") return cut((s) => s.moveTo(-0.8, -0.65).lineTo(0.8, -0.65).lineTo(0.95, 0.6).lineTo(0.45, 0.05).lineTo(0, 0.85).lineTo(-0.45, 0.05).lineTo(-0.95, 0.6).closePath());
   return [...cut((s) => s.moveTo(-0.95, 0).quadraticCurveTo(-0.3, 0.8, 0.45, 0.1).lineTo(0.98, 0.55).lineTo(0.98, -0.55).lineTo(0.45, -0.1).quadraticCurveTo(-0.3, -0.8, -0.95, 0)), part(ico(0.1 * r, 1), "#3a2e5c", [-0.55 * r, 0.14 * r, 0.12])];
 }
+
+const CORNERS = {
+  vault: (k) =>
+    Array.from({ length: 23 }, (_, j) => {
+      const i = j * 2 + (k > 0 ? 1 : 0);
+      const a = i * 2.4;
+      const q = Math.sqrt(i / 46);
+      return part(cyl(0.2, 0.2, 0.07, 9), i % 3 ? "#ffc93c" : "#ffe07a", [Math.cos(a) * q * 0.75, 0.08 + (1 - q) * 0.8, Math.sin(a) * q * 0.75], [Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5]);
+    }),
+  stairs: (k) => [0, 1, 2].map((i) => part(block(0.6, 0.45 * (i + 1), 0.9, 0.05), ["#a9c8ff", "#7ab8ff", "#5f93e6"][i], [k * (i - 1) * -0.62, 0.225 * (i + 1), 0])),
+  crystals: (k) => ["#d58bff", "#ff9bd0", "#7ab8ff"].flatMap((c, i) => crystal(c).map((g) => g.scale(1.3 - i * 0.3, 1.3 - i * 0.3, 1.3 - i * 0.3).translate((i - 1) * 0.6 * k, 0, (i % 2) * 0.5))),
+  forge: () => [...[0, 1, 2].map((i) => part(block(0.8, 0.3, 0.4, 0.05), i === 2 ? "#ffb04a" : "#c98a5c", [i === 2 ? 0 : (i - 0.5) * 0.9, i === 2 ? 0.45 : 0.15, 0])), part(ico(0.16, 1), "#ff7a3c", [0.5, 0.15, 0.6])],
+  bridge: (k) => [[0, 0, 0.9], [0.6, 0.4, 0.6], [-0.55, 0.3, 0.5]].flatMap(([x, z, h]) => [part(cyl(0.1, 0.14, h, 6), "#fff3d0", [x * k, h / 2, z]), part(ico(0.36, 1), "#ff8fa8", [x * k, h, z], [0, 0, 0], [1, 0.6, 1])]),
+  statues: (k) => [[0, 0, "#fffaf0"], [k * -0.7, 0.5, "#8a6fd0"]].flatMap(([x, z, c]) => [part(cyl(0.3, 0.38, 0.18, 12), c, [x, 0.09, z]), part(cone(0.26, 0.7, 10), c, [x, 0.45, z]), part(ico(0.24, 2), c, [x, 0.92, z])]),
+};
+const corner = (id, k) => CORNERS[id](k);
 
 // A round vault door on a hinge. swing(k): 0 shut, 1 open.
 export function vaultDoor(color, r = 1.5, pic = null) {
@@ -61,20 +77,17 @@ export function vaultDoor(color, r = 1.5, pic = null) {
 export class Hall extends Walk {
   /* won(ch) → finished before. free: the parent opened every chamber, so the doors
    * are the three chambers and there is no sign. on: { chamber(ch), door(i) } */
-  constructor({ won, free, on, golden }) {
-    super({ area: { inside: (x, z) => Math.abs(x) < 5 && z > -2.9 && z < 3.2, blocks: [] }, golden, background: "#1a1430" });
+  constructor({ id = "vault", won, free, on }) {
+    const theme = THEMES[id];
+    super({ area: { inside: (x, z) => Math.abs(x) < 5 && z > -2.9 && z < 3.2, blocks: [] }, background: theme.bg });
     this.free = free;
     lights(this.scene, { reach: 9 });
-    const s = [...floorTiles(38, 21.6, 1.2, "#8a7455").map((g) => g.translate(0, 0, 6))];
-    s.push(...wall(38, 12.8, "#7b6590", 3).map((g) => g.translate(0, 0, -4.2)));
-    // Heaps of gold in the corners.
-    for (let i = 0; i < 46; i++) {
-      const k = i % 2 ? 1 : -1;
-      const a = i * 2.4;
-      const q = Math.sqrt(i / 46);
-      s.push(part(cyl(0.2, 0.2, 0.07, 9), i % 3 ? "#ffc93c" : "#ffe07a", [k * 5.6 + Math.cos(a) * q * 0.75, 0.08 + (1 - q) * 0.8, -2.7 + Math.sin(a) * q * 0.75], [Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5]));
-    }
-    s.push(part(box(2, 0.05, 6.4), "#8f3f58", [0, 0.04, 0.9]), part(box(1.6, 0.05, 6), "#b0506a", [0, 0.06, 0.9]));
+    const s = [...floorTiles(38, 21.6, 1.2, theme.floor).map((g) => g.translate(0, 0, 6))];
+    s.push(...wall(38, 12.8, theme.wall, 3).map((g) => g.translate(0, 0, -4.2)));
+    // Something from the room itself lies in the corners.
+    for (const k of [-1, 1]) s.push(...corner(id, k).map((g) => g.translate(k * 5.6, 0, -2.7)));
+    const edge = "#" + new THREE.Color(theme.rug).multiplyScalar(0.7).getHexString();
+    s.push(part(box(2, 0.05, 6.4), edge, [0, 0.04, 0.9]), part(box(1.6, 0.05, 6), theme.rug, [0, 0.06, 0.9]));
     // One gem for every chamber he has finished. They say nothing about the doors.
     CHAMBERS.forEach((ch, i) => s.push(part(ico(0.24, 0), won(ch) ? CHAMBER_COLORS[ch] : "#574b78", [0.7 - i * 0.7, 4.75, -3.8])));
     if (won("twist")) [-5.4, 5.4].forEach((x) => s.push(...plant().map((g) => g.translate(x, 0, 2.4))));

@@ -14,7 +14,7 @@ const STONE = { bg: "#e6e0f4", ink: "#3a2e5c", edge: "#a99cd0" };
 export class Stairs extends Room {
   build() {
     const pillars = [-1, 1].flatMap((s) => [part(cyl(0.7, 0.85, 7, 8), "#6b84b4", [s * 6.6, 3.5, -7]), part(cone(0.9, 1.4, 8), "#4d6296", [s * 6.6, 7.6, -7])]);
-    const clouds = [[-6.4, 0.2, 5.5], [6.4, 0.2, 2.2], [-6.6, 0.2, -1]].flatMap(([x, y, z]) => [0, 1, 2].map((i) => part(ico(0.55 - i * 0.12, 1), "#dfeaff", [x + i * 0.55 - 0.4, y + 0.3, z], [0, 0, 0], [1.2, 0.7, 1])));
+    const clouds = [[-11.4, 0.2, 2.5], [11, 0.2, -0.4], [-9.6, 0.2, -3]].flatMap(([x, y, z]) => [0, 1, 2].map((i) => part(ico(0.55 - i * 0.12, 1), "#dfeaff", [x + i * 0.55 - 0.4, y + 0.3, z], [0, 0, 0], [1.2, 0.7, 1])));
     this.hall({ back: -9.4, extra: [...pillars, ...clouds] });
     this.torch(-1.6, 3, -9.2);
     this.torch(5.4, 3, -9.2);
@@ -25,8 +25,8 @@ export class Stairs extends Room {
   }
   layout() {
     const w = this.wide;
-    this.door.position.set(w ? -2.2 : 2.6, 1.9, -8.9);
-    this.board.position.set(w ? -7.4 : -2.3, 2.6, -7.2);
+    this.door.position.set(w ? 1 : 2.6, 1.9, -8.9);
+    this.board.position.set(w ? -5.8 : -2.3, 2.6, w ? -5 : -7.2);
     if (this.p) {
       this.steps.forEach((s, i) => s.position.copy(this.stepAt(i)));
       this.stones.forEach((s, i) => !s.used && s.position.copy(this.stoneAt(i)));
@@ -36,21 +36,22 @@ export class Stairs extends Room {
   }
   frame() {
     if (this.leaving) return this.leaveFrame();
-    return { points: this.wide ? [v3(-9.8, 3.4, -7.8), v3(-9.8, 0, 2.6), v3(9.4, 0.4, -3.6), v3(9.4, 0, 3.4), v3(-2, 4, -9)] : [v3(-4.8, 3.8, -8.4), v3(4.8, 3.8, -8.4), v3(-4.7, 0, 7), v3(4.7, 0, 7)] };
+    return { points: this.wide ? [v3(-8.2, 3, -5.2), v3(8.2, 3.2, -5), v3(-8.2, 0, 3.2), v3(8.2, 0, 3.2)] : [v3(-4.8, 3.8, -8.4), v3(4.8, 3.8, -8.4), v3(-4.7, 0, 7), v3(4.7, 0, 7)] };
   }
   // He climbs from the left to the right, as numbers are read.
   stepAt(i) {
     const n = this.steps.length;
     const flat = this.p.kind === "hundred";
-    const x = (i - (n - 1) / 2) * (flat ? 2.4 : 1.86) + (this.wide ? -5 : 0);
+    const x = (i - (n - 1) / 2) * (flat ? 2.4 : this.wide ? 2.7 : 1.86);
+    if (this.wide) return flat ? v3(x + 2, 0.6, -1.4) : v3(x, 0.5 + i * 0.32, -1 - i * 0.45);
     return flat ? v3(x, 0.6, -2.4) : v3(x, 0.5 + i * 0.5, -0.6 - i * 0.75);
   }
   stoneAt(i) {
-    const cols = 3;
+    const cols = this.wide ? 6 : 3;
     const row = Math.floor(i / cols);
     const inRow = Math.min(cols, this.p.stones.length - row * cols);
     const x = ((i % cols) - (inRow - 1) / 2) * 2.7;
-    return this.wide ? v3(x + 5.2, 0.6, -1.6 + row * 2.6) : v3(x, 0.6, 3.2 + row * 2.6);
+    return this.wide ? v3(x, 0.6, 2) : v3(x, 0.6, 3.2 + row * 2.6);
   }
 
   load(p) {
@@ -78,9 +79,9 @@ export class Stairs extends Room {
     });
     this.targets = [];
     this.stones.forEach((s, i) =>
-      this.target({ id: "stone" + i, size: [2.3, 1.2, 2.2], at: () => this.stoneAt(i), off: () => s.used, tap: () => this.put(i), drag: () => s, onto: (over, at) => (over ? /^gap/.test(over.id) && this.choose(over.i) : at.z < (this.wide ? 9 : 1.6) && (!this.wide || at.x < 0)) })
+      this.target({ id: "stone" + i, size: [2.3, 1.2, 2.2], at: () => this.stoneAt(i), off: () => s.used, tap: () => this.put(i), drag: () => s, onto: (over, at) => (over ? /^gap/.test(over.id) && this.choose(over.i) : at.z < (this.wide ? 0.6 : 1.6)) })
     );
-    this.steps.forEach((s, i) => cells[i] === null && this.target({ id: "gap" + i, i, size: hundred ? [2.3, 1.4, 2.2] : [1.84, 1.4, 1.9], at: () => this.stepAt(i), off: () => !this.open.includes(i), tap: () => this.choose(i) && this.mark() }));
+    this.steps.forEach((s, i) => cells[i] === null && this.target({ id: "gap" + i, i, size: hundred || this.wide ? [2.3, 1.4, 2.2] : [1.84, 1.4, 1.9], at: () => this.stepAt(i), off: () => !this.open.includes(i), tap: () => this.choose(i) && this.mark() }));
     this.active = this.open[0];
     this.mark();
     this.drawBoard();
@@ -115,7 +116,7 @@ export class Stairs extends Room {
     const to = flat ? this.stepAt(0).add(v3(-0.4, 0, -2.4)).setY(0) : this.stepAt(Math.max(0, i)).add(v3(0, 0.55, -0.75));
     this.hero.path = [];
     this.hero.face = flat ? 0.3 : PI / 2 - 0.3;
-    this.pal.place(flat ? to.x + 1.6 : this.stepAt(0).x - 0.3, flat ? to.z : 1.35, 0.5);
+    this.pal.place(flat ? to.x + 1.6 : this.stepAt(0).x - (this.wide ? 1.9 : 0.3), flat ? to.z : this.wide ? -0.6 : 1.35, 0.5);
     if (now) return this.hero.pos.copy(to);
     return this.fly(this.hero.group, to, { dur: 0.45, arc: 0.9 });
   }
@@ -134,7 +135,7 @@ export class Stairs extends Room {
     return [...seq, ...(this.told ? ["stDownBy", num(Math.abs(p.step), ".")] : []), { last: "stLast", middle: "stMiddle", two: "stTwo" }[p.kind]];
   }
   howTo() {
-    return { name: "stHow", list: [["stHow", this.stoneAt(1), 2]] };
+    return { name: "stHow", list: [["stHow", this.stoneAt(1).lerp(this.stoneAt(this.p.stones.length - 1).setX(this.stoneAt(1).x), 0.5).setX(0), 3.4]] };
   }
 
   async put(i) {

@@ -1,6 +1,9 @@
-/* Browser test with real touches: node tests/e2e.mjs [chromium|webkit] [WxH] [1|2]
+/* Browser test with real touches: node tests/e2e.mjs [chromium|webkit] [WxH] [1|2|<room>|dragon]
  * Part 1: first visit, playing, three misses, reload, lost graphics.
  * Part 2: offline, two chambers, the scale, the parents' area.
+ * A room's name (stairs, crystals, forge, bridge, statues): its three chambers;
+ * stairs-door is only one of them.
+ * dragon: the gate, the bells, waking up and the flight.
  * Needs Playwright (with that browser) and nothing else; serves the folder itself.
  * Screenshots go to tests/shots/. */
 import { createRequire } from "node:module";
@@ -46,7 +49,7 @@ page.on("request", (q) => !/^(http:\/\/localhost|data:|blob:)/.test(q.url()) && 
 
 const shot = (n) => page.screenshot({ path: join(shots, `${engineName}-${dims}-${n}.png`) });
 const G = (f, a) => page.evaluate(f, a);
-const ready = () => page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 30000 });
+const ready = () => page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 15000 });
 const until = (f, a, t = 30000) => page.waitForFunction(f, a, { timeout: t });
 // The middle of a thing on the screen, checked to be the thing a finger would hit there.
 const spot = (id) =>
@@ -79,6 +82,53 @@ async function dial(n) {
   assert.deepEqual((await vault()).dial, want);
 }
 
+const ROOM_NAMES = ["stairs", "crystals", "forge", "bridge", "statues"];
+const key = () => G(() => dungeon.engine.viewNow().p.key);
+async function enter() {
+  await page.goto(url);
+  await ready();
+  await G(() => {
+    dungeon.store.state.child = { name: "נועם", gender: "m" };
+    dungeon.store.state.met.hub = true;
+    dungeon.store.save();
+  });
+  await page.reload();
+  await ready();
+  await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });
+  await page.click("#play");
+}
+// Ready for a tap, with everything at rest.
+async function settle() {
+  await free();
+  await page.waitForTimeout(700);
+  await free();
+}
+// Taps what the room itself says is right, one thing after the other.
+async function solve() {
+  await settle();
+  const at = await key();
+  for (let n = 0; n < 60; n++) {
+    const id = await G((at) => {
+      const v = dungeon.engine.viewNow();
+      if (v.p?.key !== at || v.over || v.leaving) return "";
+      return v.busy ? null : (v.plan?.length ? v.plan : (v.plan = v.solution())).shift();
+    }, at);
+    if (id === "") return;
+    if (id) await tap(id);
+    await page.waitForTimeout(id ? 350 : 200);
+  }
+  throw new Error("not solved");
+}
+const tooSmall = () =>
+  G(() => {
+    const e = dungeon.engine;
+    return e.viewNow().targets.filter((t) => !t.off?.()).map((t) => {
+      const c = [-1, 1].map((k) => e.screenOf(t.pos.clone().setX(t.pos.x + (k * t.size.x) / 2)));
+      const d = [-1, 1].map((k) => e.screenOf(t.pos.clone().setZ(t.pos.z + (k * t.size.z) / 2).setY(t.pos.y - (k * t.size.y) / 2)));
+      return [t.id, Math.round(Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y)), Math.round(Math.hypot(d[1].x - d[0].x, d[1].y - d[0].y))];
+    }).filter(([, a, b]) => Math.min(a, b) < 56);
+  });
+const [roomId, chamberName] = partNo.split("-");
 const steps = [];
 const step = (n) => (steps.push(n), console.log(`  ${engineName} ${dims}: ${n}`));
 try {
@@ -202,6 +252,123 @@ try {
   assert.ok(lost, "graphics come back");
   await shot("9-restored");
   step("reload and lost graphics");
+
+  } else if (partNo === "dragon") {
+  await enter();
+  await G(() => {
+    const s = dungeon.store.state;
+    for (const id in s.rooms) s.rooms[id].wins = { door: 1, twist: 1, treasure: 1 };
+    s.items = Object.keys(s.rooms).map((id) => id + "-treasure");
+    s.finale.bells = ["vault", "stairs", "crystals", "bridge"];
+    dungeon.store.save();
+    dungeon.hub();
+  });
+  await until(() => dungeon.engine.viewNow().friends?.length === 6);
+  await page.waitForTimeout(1200);
+  await shot("dragon-0-hub");
+  await tap("gate");
+  await until(() => dungeon.engine.viewNow().bells, null, 30000);
+  await page.waitForTimeout(1200);
+  await shot("dragon-1-lair");
+  assert.deepEqual(await tooSmall(), []);
+  for (const id of ["forge", "statues"]) {
+    await tap("bell-" + id);
+    await until((id) => dungeon.engine.viewNow().p && dungeon.engine.viewNow().id === id, id, 30000);
+    await solve();
+    await until(() => !dungeon.engine.viewNow().p, null, 60000);
+    step("bell of " + id);
+  }
+  await page.waitForTimeout(3800);
+  await shot("dragon-2-awake");
+  await until(() => dungeon.engine.viewNow().steer, null, 60000);
+  assert.equal(await G(() => dungeon.store.state.finale.awake), true);
+  await page.waitForTimeout(1500);
+  await shot("dragon-3-flight");
+  const from = await G(() => dungeon.engine.viewNow().yaw);
+  await page.mouse.move(width * 0.9, height * 0.3);
+  await page.mouse.down();
+  await page.waitForTimeout(3000);
+  await shot("dragon-4-turn");
+  await page.mouse.up();
+  assert.ok((await G(() => dungeon.engine.viewNow().yaw)) < from - 0.2, "steers to the right");
+  const calls = await G(() => dungeon.engine.stats());
+  assert.ok(calls.calls < 150, `${calls.calls} draw calls`);
+  await page.click("#b-home");
+  await until(() => dungeon.engine.viewNow().bells);
+  await page.waitForTimeout(900);
+  await tap("dragon");
+  await until(() => dungeon.engine.viewNow().steer, null, 30000);
+  step(`flies again (${calls.calls} draw calls, ${calls.triangles} triangles)`);
+
+  } else if (ROOM_NAMES.includes(roomId)) {
+  await enter();
+  for (const ch of chamberName ? [chamberName] : ["door", "twist", "treasure"]) {
+    await G(([id, ch]) => dungeon.chamber(id, ch), [roomId, ch]);
+    await until((ch) => dungeon.engine.viewNow().p && dungeon.engine.viewNow().ch === ch, ch);
+    await free();
+    await page.waitForTimeout(1300);
+    await shot(`${roomId}-${ch}-1`);
+    // Chess squares cannot be 56 px on a narrow phone; everything else is.
+    const small = await tooSmall();
+    if (roomId !== "statues") assert.deepEqual(small, [], "small targets");
+    await solve();
+    await until(() => dungeon.engine.viewNow().session?.index === 1, null, 60000);
+    step(`${ch}: solved`);
+    // Three misses: look here, first step, whole solution and a new puzzle.
+    await settle();
+    const old = await key();
+    for (let k = 1; k <= 3; k++) {
+      await settle();
+      if ((await key()) !== old) break;
+      for (const id of await G(() => dungeon.engine.viewNow().wrong())) await tap(id);
+      if (roomId !== "bridge") {
+        await until((k) => dungeon.engine.viewNow().session.cur.help >= k, k);
+        if (k === 1) await page.waitForTimeout(500), await shot(`${roomId}-${ch}-2`);
+      }
+    }
+    if (roomId === "bridge") {
+      await shot(`${roomId}-${ch}-2`);
+      while ((await key()) === old) {
+        const w = await G(() => (dungeon.engine.viewNow().busy ? null : dungeon.engine.viewNow().wrong()[0]));
+        if (w && w !== "key-1") await tap(w);
+        await page.waitForTimeout(150);
+      }
+    }
+    await until((k) => dungeon.engine.viewNow().p.key !== k, old, 120000);
+    await settle();
+    assert.equal(await G(() => dungeon.engine.viewNow().session.index), 1, "a shown puzzle does not count");
+    step(`${ch}: three misses`);
+    if (ch === "door") {
+      const now = await key();
+      await page.reload();
+      await ready();
+      await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });
+      await page.click("#play");
+      await G(([id, ch]) => dungeon.chamber(id, ch), [roomId, ch]);
+      await until(() => dungeon.engine.viewNow().p);
+      await settle();
+      assert.equal(await key(), now, "the puzzle survives a reload");
+      // All three hints by the button, then to the end of the chamber.
+      for (let k = 1; k <= 2; k++) {
+        await page.click("#b-hint");
+        await until((k) => dungeon.engine.viewNow().session.cur.help === k, k);
+        await settle();
+      }
+      await page.waitForTimeout(400);
+      await shot(`${roomId}-${ch}-3`);
+      await solve();
+      await until(() => dungeon.engine.viewNow().session?.index === 2, null, 60000);
+      await solve();
+      await until(() => !dungeon.engine.viewNow().p, null, 60000);
+      assert.equal(await G((id) => dungeon.store.state.rooms[id].wins.door, roomId), 1);
+      await page.waitForTimeout(700);
+      await shot(`${roomId}-hall`);
+      step("reload, hints, door open");
+    }
+  }
+  const calls = await G(() => dungeon.engine.stats().calls);
+  assert.ok(calls < 150, `${calls} draw calls`);
+  step(`${calls} draw calls`);
 
   } else {
   // A chamber by head, offline. The door opens and leads back to the hall.

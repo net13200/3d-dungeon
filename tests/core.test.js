@@ -88,7 +88,7 @@ test("the offline list holds every file the game needs, and the title is the sam
   const sw = readFileSync("sw.js", "utf8");
   const shell = [...sw.matchAll(/^\s+"([^"]+)",$/gm)].map((m) => m[1]).filter((f) => f !== "./");
   shell.forEach((f) => assert.ok(existsSync(f), "missing file " + f));
-  for (const dir of ["js", "puzzles", "rooms", "css", "fonts"]) for (const f of readdirSync(dir)) assert.ok(shell.includes(`${dir}/${f}`), `not cached: ${dir}/${f}`);
+  for (const dir of ["js", "puzzles", "rooms", "css", "fonts"]) for (const f of readdirSync(dir, { recursive: true }).filter((f) => /\.\w+$/.test(f))) assert.ok(shell.includes(`${dir}/${f}`), `not cached: ${dir}/${f}`);
   assert.ok(readFileSync("index.html", "utf8").includes(`<title>${GAME_NAME}</title>`));
   assert.equal(JSON.parse(readFileSync("manifest.webmanifest", "utf8")).name, GAME_NAME);
 });

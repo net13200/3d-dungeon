@@ -1,0 +1,58 @@
+# To test and review
+
+Everything here is finished, published and passes the automatic tests, but needs a person. Tick things off in any order. Live game: https://net13200.github.io/3d-dungeon/
+
+To see one room directly, turn on "לבחור תא חופשי בחדרים (בלי שלט)" in the parents' area (hold the lock on the title screen).
+
+## 1. On a real iPhone or iPad (the tests cannot check this)
+
+- [ ] After opening the game online once, close it, switch to flight mode and open it again.
+- [ ] The Hebrew voice speaks, in every room. Without a Hebrew voice, captions appear instead.
+- [ ] Sound and music work, also with the phone taken out of silent mode and after switching apps.
+- [ ] It runs smoothly. The heaviest places are the hub with all six rooms awake, and the flight.
+- [ ] Fingers hit what they aim at, above all on the chessboard and the 27-letter table of the forge.
+- [ ] Turning the phone in the middle of a riddle keeps everything in place.
+
+## 2. Each room, with your child
+
+For each room: is it clear what to do without your help? Is the starting level (2) right? Is the third help (the whole solution) understandable?
+
+- [ ] **Hall signs** (all rooms): the written sign tells which door opens.
+- [ ] **Dragon's Vault**: door, twist, treasure.
+- [ ] **Vanishing Stairs**: the next number; a missing number in the middle or two of them; making 100. Numbers climb from left to right.
+- [ ] **Root Crystals**: three words of a family; finding the root's three letters; the hidden key.
+- [ ] **Spell Forge**: writing a word he hears; all 27 letters; a two-word spell. Does the voice say each word clearly enough to spell it?
+- [ ] **Firefly Bridge**: guessing letters; fewer fireflies; two words or no clue.
+- [ ] **Statue Hall**: chess tactics; mate in two; mate in three. Are the six kinds of statues easy to tell apart from above?
+- [ ] **Treasures to wear**: lantern (vault), cape (stairs), necklace (crystals), hat (forge), firefly (bridge), crown (statues).
+
+## 3. The great dragon
+
+It needs all six scales. A scale takes the door and the twist chamber of a room.
+
+- [ ] The gate opens; six bells, one short riddle at each; the dragon wakes and yawns. Not scary?
+- [ ] The flight: hold a finger on the side to fly to. Comfortable speed? Nobody gets dizzy?
+- [ ] With "Reduce motion" on (iPhone: Settings → Accessibility → Motion) the flight is slower and hardly tilts.
+- [ ] Later: the gate leads to the dragon, and touching it starts another flight.
+
+## 4. Hebrew to approve (CONTENT-REVIEW.md)
+
+None of my own Hebrew has been checked by a person. Please look at these first:
+
+- [ ] The 15 word families I added to the 7 of Aleph, and the look-alike words from other families.
+- [ ] The sentences about the hidden key, with niqqud.
+- [ ] The niqqud of טְרַקְטוֹר, which is missing in Spelling-bee.
+- [ ] The two-word spells: masculine and feminine colours.
+- [ ] All spoken phrases, for a boy and for a girl.
+
+## 5. Decisions I made for you
+
+Tell me if you want any of them changed.
+
+- [ ] **Chess squares are smaller than 56 px** on phones (about 40 px upright, 33 px lying down). Eight squares of 56 px do not fit on a narrow phone. A near miss still counts, and pieces can also be dragged. An iPad is better for this room.
+- [ ] **Chess texts have no niqqud** and speak in the plural ("אכלו את הרגלי"), exactly as in Sugi Chess. They also name squares such as h7, so the board has letters and numbers on its rim.
+- [ ] **Making 100** goes beyond Math-kids, which only uses whole tens (30 + 70). Here 22 + 78 also comes up.
+- [ ] **Fireflies**: a word counts as "first try" while at least half of them are awake.
+- [ ] **A word used in the forge does not come up at the bridge** in the same sitting, and the other way round.
+- [ ] **The finale** gives one door-level riddle per bell, matched to his level in that room. Wrong tries never cost a bell.
+- [ ] **The flight has no goal.** Stars ring when he flies through them; nothing is counted.

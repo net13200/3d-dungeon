@@ -199,8 +199,6 @@ export class Statues extends Room {
     if (!this.play.targets(from).includes(to)) return false;
     this.sel = from;
     queueMicrotask(() => this.move(from, to));
-    // The tap that follows a drop must not deselect.
-    this.dropped = true;
     return true;
   }
   async move(from, to) {
@@ -300,20 +298,21 @@ export class Statues extends Room {
   }
   solution() {
     const u = this.play.best();
-    return ["sq" + sqOf(u, 0), "sq" + sqOf(u, 1)];
+    return this.taps(sqOf(u, 0), sqOf(u, 1));
   }
   wrong() {
-    const best = this.play.best();
-    const all = this.play.p.accept || [];
     for (const { sq } of this.play.pieces())
       if (this.play.mine(sq))
         for (const to of this.play.targets(sq)) {
           const t = new Play(this.p.id);
           const r = t.play(sq, to);
-          if (r?.wrong && !all.length) return ["sq" + sq, "sq" + to];
-          if (r?.wrong) return ["sq" + sq, "sq" + to];
+          if (r?.wrong) return this.taps(sq, to);
         }
-    return ["sq" + best];
+    return [];
+  }
+  // A statue that a hint has already picked up needs no first tap.
+  taps(from, to) {
+    return (this.sel === from ? [to] : [from, to]).map((sq) => "sq" + sq);
   }
 }
 const STATUE = new THREE.MeshLambertMaterial({ vertexColors: true });

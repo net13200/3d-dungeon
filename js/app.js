@@ -4,21 +4,30 @@ import * as audio from "./audio.js";
 import * as ui from "./ui.js";
 import * as engine from "./engine.js";
 import { piece } from "./phrases.js";
-import { Session } from "./session.js";
+import { Session, Single } from "./session.js";
 import { ROOMS, CHAMBERS } from "./config.js";
 import { playLevel, record } from "./match.js";
 import { newSeed } from "./rng.js";
 import { Hub } from "../rooms/hub.js";
 import { Hall } from "../rooms/hall.js";
 import { Vault } from "../rooms/vault.js";
-import { generate } from "../puzzles/vault.js";
+import { Stairs } from "../rooms/stairs.js";
+import { Crystals } from "../rooms/crystals.js";
+import { Forge } from "../rooms/forge.js";
+import { Bridge } from "../rooms/bridge.js";
+import { Statues } from "../rooms/statues.js";
+import { Lair } from "../rooms/lair.js";
+import { Flight } from "../rooms/flight.js";
+import { wardrobe } from "./actors.js";
+import { PUZZLES } from "../puzzles/index.js";
 import { generate as makeSign } from "../puzzles/sign.js";
 
-const CHAMBER_ROOMS = { vault: { generate, View: Vault } };
+const VIEWS = { vault: Vault, stairs: Stairs, crystals: Crystals, forge: Forge, bridge: Bridge, statues: Statues };
+const HERE = { vault: "hereVault", stairs: "hereStairs", crystals: "hereCrystals", forge: "hereForge", bridge: "hereBridge", statues: "hereStatues" };
+const GOT = { vault: "gotLantern", stairs: "gotCape", crystals: "gotNecklace", forge: "gotHat", bridge: "gotFirefly", statues: "gotCrown" };
 
 store.state.session++;
 store.save();
-const golden = () => store.state.items.includes("vault-treasure");
 const gender = () => store.state.child?.gender || "m";
 
 /* Says phrases by name (ready pieces, such as numbers, pass through). Resolves
@@ -36,6 +45,12 @@ function applySettings() {
   engine.setInsets(ui.insets());
 }
 
+// What he has earned is worn everywhere.
+function dress() {
+  wardrobe.clear();
+  store.state.items.forEach((x) => wardrobe.add(x));
+}
+
 let moving = false;
 async function go(make, hud) {
   if (moving) return;
@@ -43,6 +58,7 @@ async function go(make, hud) {
   audio.hush();
   ui.caption(null);
   await ui.fade(true);
+  dress();
   const v = make();
   engine.setInsets(ui.insets());
   engine.show(v);
@@ -52,13 +68,15 @@ async function go(make, hud) {
   return v;
 }
 
-const makeHub = (from) =>
-  new Hub({
+const makeHub = (from) => {
+  dress();
+  return new Hub({
     from,
-    golden: golden(),
+    awake: store.state.finale.awake,
     done: ROOMS.map((r) => r.id).filter(store.hasScale),
-    on: { room: (id) => hall(id), asleep: () => speak("roomAsleep"), gate: () => speak("gateAsleep") },
+    on: { room: (id) => hall(id, true), gate: () => (store.allScales() ? lair() : speak("gateAsleep")) },
   });
+};
 const hubHud = () => ({ home: title, replay: () => speak(store.state.met.hub ? "hubWhere" : "hubGo"), hint: () => speak("hubGo") });
 
 async function hub(from = null, news = null) {
@@ -66,7 +84,7 @@ async function hub(from = null, news = null) {
   if (!v) return;
   if (news) {
     v.pal.play("happy");
-    await speak(news);
+    if ((await speak(news)) && store.allScales() && !store.state.finale.awake) speak("fiOpen");
   } else speak("hubWhere");
 }
 
@@ -89,7 +107,7 @@ function newSign() {
 
 /* Reading is the riddle here, so the sign is not read aloud until he has tried:
  * help 1 how to think, 2 read together, 3 the door is shown. */
-async function hall(id) {
+async function hall(id, arrived = false) {
   const free = store.state.settings.openAll;
   let p = null;
   let help = 0;
@@ -134,7 +152,7 @@ async function hall(id) {
   };
   v = await go(
     () => {
-      const h = new Hall({ free, golden: golden(), won: (ch) => store.state.rooms[id].wins[ch] > 0, on: { chamber: (ch) => chamber(id, ch), door } });
+      const h = new Hall({ id, free, won: (ch) => store.state.rooms[id].wins[ch] > 0, on: { chamber: (ch) => chamber(id, ch), door } });
       if (!free) h.riddle((p = newSign()));
       return h;
     },
@@ -149,18 +167,18 @@ async function hall(id) {
       },
     })
   );
-  if (v) speak(free ? "hubWhere" : "hallSign");
+  if (v) speak(...(arrived ? [HERE[id]] : []), free ? "hubWhere" : "hallSign");
 }
 
 async function chamber(id, ch) {
-  const { generate, View } = CHAMBER_ROOMS[id];
+  const View = VIEWS[id];
   const v = await go(
     () =>
       new View({
+        id,
         ch,
-        session: new Session(id, ch, generate),
+        session: new Session(id, ch, PUZZLES[id].generate),
         speak,
-        golden: golden(),
         met: store.state.met,
         on: {
           camera: () => engine.aim(),
@@ -168,13 +186,58 @@ async function chamber(id, ch) {
             // A new scale is worth seeing: straight to the hub, where something woke up.
             if (r.scale) return hub(id, "gotScale");
             await hall(id);
-            if (r.item) speak("gotLantern");
+            if (r.item) speak(GOT[id]);
           },
         },
       }),
     (view) => ({ home: () => hall(id), replay: () => view.replay(), hint: () => view.hint() })
   );
   v?.start();
+}
+
+// ---------- The great dragon ----------
+/* Behind the gate: six bells, one short puzzle at each. The sixth wakes the
+ * dragon, and from then on it is always ready to fly. */
+async function lair(rang = null) {
+  const f = store.state.finale;
+  const left = () => ROOMS.length - f.bells.length;
+  const v = await go(
+    () => new Lair({ rung: f.bells, awake: f.awake, from: rang, on: { bell, dragon: () => (f.awake ? flight() : speak("fiTouch")) } }),
+    () => ({ home: () => hub(), replay: () => speak(f.awake ? "fiAgain" : "fiTouch"), hint: () => speak(f.awake ? "fiAgain" : "fiTouch") })
+  );
+  if (!v) return;
+  const here = () => engine.viewNow() === v;
+  if (f.awake) return speak("fiAgain");
+  if (!rang && left()) return speak("fiHere", "fiTouch");
+  if (rang) await v.ring(rang);
+  if (!here()) return;
+  if (left()) return speak("fiMore");
+  v.busy = true;
+  speak("fiWake");
+  await v.wake();
+  if (!here()) return;
+  f.awake = true;
+  store.save();
+  await speak("fiThanks");
+  if (here()) flight();
+}
+async function bell(id) {
+  const v = await go(
+    () => new VIEWS[id]({ id, ch: "door", session: new Single(id, "door", PUZZLES[id].generate), speak, met: store.state.met, on: { camera: () => engine.aim(), done: () => lair(id) } }),
+    (view) => ({ home: () => lair(), replay: () => view.replay(), hint: () => view.hint() })
+  );
+  v?.start();
+}
+async function flight() {
+  const v = await go(
+    () => new Flight(),
+    () => ({ home: () => lair(), replay: () => speak("fiSteer"), hint: () => speak("fiSteer", "fiHome") })
+  );
+  if (!v) return;
+  store.state.finale.flights++;
+  store.save();
+  audio.sfx.whoosh();
+  speak("fiSteer", "fiHome");
 }
 
 function title() {
@@ -230,5 +293,5 @@ if (new URLSearchParams(location.search).has("debug")) {
   const fast = new URLSearchParams(location.search).has("fast");
   engine.holdQuality(fast ? 3 : 0);
   if (fast) audio.readFast();
-  window.dungeon = { engine, store, audio, hub, hall, chamber, sign: () => lastSign };
+  window.dungeon = { engine, store, audio, hub, hall, chamber, lair, bell, flight, sign: () => lastSign };
 }

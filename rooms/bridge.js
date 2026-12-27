@@ -10,17 +10,17 @@ import { say, num } from "../js/phrases.js";
 import { sfx } from "../js/audio.js";
 import { thing } from "../js/things.js";
 
-const HIDDEN = { bg: "#35586a", ink: "#8fc4c8", edge: "#5f93a0" };
+const HIDDEN = { bg: "#35586a", ink: "#8fc4c8", edge: "#8fc4c8" };
 const OPEN = { bg: "#e8f6c8", ink: "#2f4d2a", edge: "#a9d65c" };
 const GAVE = { bg: "#ffe9a8", ink: "#6e4a12", edge: "#ffc93c" };
 
 export class Bridge extends Room {
   build() {
     // The canyon runs from left to right behind the stones, with a cliff on both sides.
-    const cliff = (s) => [part(box(5, 2.4, 5.4), "#4c7a68", [s * 7.35, -1.2, 0]), part(box(5, 0.3, 5.4), "#7fc08a", [s * 7.35, 0.05, 0]), ...[0, 1, 2].map((i) => part(cone(0.35, 1.3, 6), "#3f8a66", [s * (6.4 + i * 0.9), 0.8, -1.8 + (i % 2) * 0.8]))];
+    const cliff = (s) => [part(box(14, 2.4, 5.4), "#4c7a68", [s * 11.85, -1.2, 0]), part(box(14, 0.3, 5.4), "#7fc08a", [s * 11.85, 0.05, 0]), ...[0, 1, 2].map((i) => part(cone(0.35, 1.3, 6), "#3f8a66", [s * (6.4 + i * 0.9), 0.8, -1.8 + (i % 2) * 0.8]))];
     const g = [...cliff(-1), ...cliff(1)].map((q) => q.translate(0, 0, -3.4));
     const water = part(box(12, 0.1, 5.4), "#1f4a66", [0, -2.2, -3.4]);
-    const mush = [[-6.2, 3], [6.2, 5.4], [-6.4, 7]].flatMap(([x, z]) => [part(cyl(0.12, 0.16, 0.5, 6), "#fff3d0", [x, 0.25, z]), part(ico(0.38, 1), "#ff8fa8", [x, 0.6, z], [0, 0, 0], [1, 0.6, 1])]);
+    const mush = [[-10.6, 0.4], [10.6, 1.4], [10.2, -8]].flatMap(([x, z]) => [part(cyl(0.12, 0.16, 0.5, 6), "#fff3d0", [x, 0.25, z]), part(ico(0.38, 1), "#ff8fa8", [x, 0.6, z], [0, 0, 0], [1, 0.6, 1])]);
     this.hall({ back: -9.4, inside: (x, z) => z > -0.7 || z < -6.1, extra: [...g, water, ...mush] });
     this.torch(5.2, 3, -9.2);
     this.board = this.add(sign(4, 1.7, 420, () => {}, { transparent: true }));
@@ -30,9 +30,9 @@ export class Bridge extends Room {
   }
   layout() {
     const w = this.wide;
-    this.shift = w ? -5 : 0;
-    this.door.position.set(w ? -2.2 : -2.7, 1.9, -8.9);
-    this.board.position.set(w ? -7.6 : 2.2, 1.9, -7.6);
+    this.shift = 0;
+    this.door.position.set(w ? 0 : -2.7, 1.9, -8.9);
+    this.board.position.set(w ? -7.3 : 2.2, w ? 0.9 : 1.9, w ? -3.6 : -7.6);
     this.keys?.layout();
     if (this.p) {
       this.slabs.forEach((s, i) => s.position.copy(this.slabAt(i)));
@@ -43,7 +43,7 @@ export class Bridge extends Room {
   }
   frame() {
     if (this.leaving) return this.leaveFrame();
-    return { points: this.wide ? [v3(-9.8, 2.6, -8.2), v3(-9.8, 0, 0.6), v3(9.9, 0.4, -4), v3(9.9, 0.4, 3.6)] : [v3(-4.8, 3.2, -8.8), v3(4.8, 3.2, -8.8), v3(-4.8, 0.4, 7.9), v3(4.8, 0.4, 7.9)] };
+    return { points: this.wide ? [v3(-9.3, 1.9, -5.2), v3(9.3, 1.9, -5.2), v3(-9, 0.4, 3.1), v3(9, 0.4, 3.1)] : [v3(-4.8, 3.2, -8.8), v3(4.8, 3.2, -8.8), v3(-4.8, 0.4, 7.9), v3(4.8, 0.4, 7.9)] };
   }
   wait() {
     this.hero.pos.y = 0.2;
@@ -94,7 +94,7 @@ export class Bridge extends Room {
     });
     this.tire(true);
     this.keys?.drop();
-    this.keys = new Keys(this, ALEPHBET, { at: () => (this.wide ? { x: 5.2, z: -3 } : { x: 0, z: 1.6 }), tap: (i) => this.pick(i) });
+    this.keys = new Keys(this, ALEPHBET, { cols: () => (this.wide ? 11 : 6), at: () => ({ x: 0, z: this.wide ? 0.4 : 1.6 }), tap: (i) => this.pick(i) });
     this.round.guessed.forEach((c) => this.paintKey(c));
     const cat = p.clue && CATEGORIES[this.x.c];
     this.board.redraw((c, W, H) => {
@@ -132,7 +132,7 @@ export class Bridge extends Room {
     return [...(p.clue ? ["brClue", say("cat." + this.x.c, cat.say + ".", `${cat.icon} ${cat.say}.`)] : ["brNoClue"]), ...(p.kind === "spell" ? ["brWords"] : []), n, "brLetters"];
   }
   howTo() {
-    return { name: "brHow", list: [["brHow", this.keys.spot(2), 1.2], ["brFlies", this.flyAt(this.p.flies - 1).setY(0.6), 1.2]] };
+    return { name: "brHow", list: [["brHow", this.keys.middle, 4], ["brFlies", this.flyAt(this.p.flies - 1).setY(0.6), 1.2]] };
   }
 
   save() {

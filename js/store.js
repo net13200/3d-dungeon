@@ -22,6 +22,7 @@ export function blank() {
     items: [], // cosmetics
     rooms: Object.fromEntries(ROOMS.map((r) => [r.id, newRoom()])),
     sign: newMatch(), // reading the sign in the halls has a level of its own
+    finale: { bells: [], cur: {}, awake: false, flights: 0 }, // rooms whose bell rang; the puzzle at each bell
     log: [], // { r, ch, lv, k, first, shown, kinds, ts }
   };
 }
@@ -33,6 +34,9 @@ export function repair(s) {
   const out = { ...b, ...s, settings: { ...b.settings, ...s.settings } };
   if (!Array.isArray(out.log)) out.log = [];
   if (!Array.isArray(out.items)) out.items = [];
+  out.finale = { ...b.finale, ...s.finale };
+  if (!Array.isArray(out.finale.bells)) out.finale.bells = [];
+  if (!out.finale.cur || typeof out.finale.cur !== "object") out.finale.cur = {};
   out.sign = { ...b.sign, ...s.sign };
   out.met = out.met && typeof out.met === "object" ? out.met : {};
   out.rooms = {};
@@ -95,6 +99,8 @@ export function resetAll() {
     localStorage.removeItem(SAVE_KEY);
   } catch (_) {}
 }
+
+export const allScales = () => ROOMS.every((r) => hasScale(r.id));
 
 // What the parent sees for one room.
 export function summary(id) {

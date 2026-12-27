@@ -175,7 +175,7 @@ function step(dt) {
   if (!view) return;
   view.tick(dt, time);
   if (view.follows) aim();
-  if (view.fly) view.fly(camera, dt, time);
+  if (view.pilot) view.pilot(camera, dt, time);
   else if (!landed) {
     camera.position.copy(goal);
     landed = true;

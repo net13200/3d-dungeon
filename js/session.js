@@ -16,7 +16,7 @@ export class Session {
     this.id = roomId;
     this.ch = ch;
     this.generate = generate;
-    const cur = this.room.current;
+    const cur = this.cur;
     if (cur && cur.ch === ch) this.meet(cur.puzzle);
     else this.deal();
   }
@@ -25,6 +25,9 @@ export class Session {
   }
   get cur() {
     return this.room.current;
+  }
+  set cur(c) {
+    this.room.current = c;
   }
   get index() {
     return this.room.solved[this.ch];
@@ -47,7 +50,7 @@ export class Session {
       if ((!seen.has(p.key) && free(p, this.id) && (!similarTo || p.kind === similarTo.kind)) || i > 300) puzzle = p;
     }
     this.meet(puzzle);
-    room.current = { ch: this.ch, puzzle, misses: 0, help: 0, kinds: [] };
+    this.cur = { ch: this.ch, puzzle, misses: 0, help: 0, kinds: [] };
     store.save();
     return puzzle;
   }
@@ -88,7 +91,7 @@ export class Session {
     this.finish(false);
     const room = this.room;
     room.solved[this.ch]++;
-    room.current = null;
+    this.cur = null;
     const out = { done: false, scale: false, item: false };
     if (room.solved[this.ch] >= PUZZLES_PER_CHAMBER) {
       room.solved[this.ch] = 0;
@@ -103,5 +106,29 @@ export class Session {
     }
     store.save();
     return out;
+  }
+}
+
+// One puzzle at a bell of the great dragon. It is matched and logged like the others.
+export class Single extends Session {
+  get single() {
+    return true;
+  }
+  get cur() {
+    return store.state.finale.cur[this.id] || null;
+  }
+  set cur(c) {
+    store.state.finale.cur[this.id] = c;
+  }
+  get index() {
+    return 0;
+  }
+  solved() {
+    this.finish(false);
+    this.cur = null;
+    const { bells } = store.state.finale;
+    if (!bells.includes(this.id)) bells.push(this.id);
+    store.save();
+    return { done: true, scale: false, item: false };
   }
 }
