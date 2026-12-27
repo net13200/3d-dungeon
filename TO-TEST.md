@@ -56,3 +56,15 @@ Tell me if you want any of them changed.
 - [ ] **A word used in the forge does not come up at the bridge** in the same sitting, and the other way round.
 - [ ] **The finale** gives one door-level riddle per bell, matched to his level in that room. Wrong tries never cost a bell.
 - [ ] **The flight has no goal.** Stars ring when he flies through them; nothing is counted.
+- [ ] **The second help never solves a riddle by itself.** When only one letter or word is missing, two wrong ones disappear instead.
+
+## 6. SugiGames portal
+
+The game has a card on the "School skills" shelf. Two optional things are left until you like the game:
+
+- [ ] A "▶ Watch" clip on the card, as the other games have.
+- [ ] A place in the 3D trailer. A fifth game on that shelf means re-timing the camera and the music and rendering again (about 25 minutes), and every visitor would see the new trailer once.
+
+## What the tests already cover
+
+1,000 random riddles for each room, chamber and level are solvable and have the right answer. Real taps in Chromium, and on the main paths in WebKit (the engine of Safari), at phone and tablet sizes: solving, three misses with all the help, reloading in the middle, turning the phone, playing offline, the six bells and the flight. Outside the chessboard every target is at least 56 px at 390 × 844 and 844 × 390.

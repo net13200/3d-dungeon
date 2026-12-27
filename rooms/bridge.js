@@ -139,6 +139,7 @@ export class Bridge extends Room {
     if (this.session.cur) this.session.cur.guessed = this.round.guessed.slice();
   }
   async pick(i, gift = false) {
+    if (this.round.won || this.round.lost) return;
     const c = ALEPHBET[i];
     const r = this.round.guess(c);
     if (r.again) return;

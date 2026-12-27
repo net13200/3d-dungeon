@@ -1,9 +1,11 @@
-/* Browser test with real touches: node tests/e2e.mjs [chromium|webkit] [WxH] [1|2|<room>|dragon]
+/* Browser test with real touches: node tests/e2e.mjs [chromium|webkit] [WxH] [1|2|<room>|dragon|turn]
  * Part 1: first visit, playing, three misses, reload, lost graphics.
  * Part 2: offline, two chambers, the scale, the parents' area.
  * A room's name (stairs, crystals, forge, bridge, statues): its three chambers;
  * stairs-door is only one of them.
  * dragon: the gate, the bells, waking up and the flight.
+ * turn: turning the phone in the middle of every kind of riddle.
+ * LEVEL=4 in front plays a room at that level (normally 2).
  * Needs Playwright (with that browser) and nothing else; serves the folder itself.
  * Screenshots go to tests/shots/. */
 import { createRequire } from "node:module";
@@ -87,11 +89,12 @@ const key = () => G(() => dungeon.engine.viewNow().p.key);
 async function enter() {
   await page.goto(url);
   await ready();
-  await G(() => {
+  await G((lv) => {
     dungeon.store.state.child = { name: "נועם", gender: "m" };
     dungeon.store.state.met.hub = true;
+    if (lv) for (const r of Object.values(dungeon.store.state.rooms)) r.match.level = lv;
     dungeon.store.save();
-  });
+  }, Number(process.env.LEVEL || 0));
   await page.reload();
   await ready();
   await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });
@@ -118,6 +121,21 @@ async function solve() {
     await page.waitForTimeout(id ? 350 : 200);
   }
   throw new Error("not solved");
+}
+async function solveTurned() {
+  const old = await key();
+  for (let n = 0; n < 60 && (await key()) === old && !(await G(() => dungeon.engine.viewNow().over)); n++) {
+    const id = await G(() => (dungeon.engine.viewNow().busy ? null : dungeon.engine.viewNow().solution()));
+    if (id?.length) for (const k of id) {
+      await until(() => !dungeon.engine.viewNow().busy || dungeon.engine.viewNow().over);
+      if (await G(() => dungeon.engine.viewNow().over)) return;
+      const s = await spot(k);
+      await page.touchscreen.tap(s.x, s.y);
+      await page.waitForTimeout(350);
+    }
+    await page.waitForTimeout(200);
+  }
+  assert.ok((await key()) !== old || (await G(() => dungeon.engine.viewNow().over)), "solved after turning");
 }
 const tooSmall = () =>
   G(() => {
@@ -300,6 +318,32 @@ try {
   await until(() => dungeon.engine.viewNow().steer, null, 30000);
   step(`flies again (${calls.calls} draw calls, ${calls.triangles} triangles)`);
 
+  } else if (partNo === "turn") {
+  // The phone is turned in the middle of a riddle: everything is still there and works.
+  await enter();
+  for (const id of ROOM_NAMES) for (const ch of ["door", "twist"]) {
+    await page.setViewportSize({ width, height });
+    await G(([id, ch]) => dungeon.chamber(id, ch), [id, ch]);
+    await until(([id, ch]) => dungeon.engine.viewNow().p && dungeon.engine.viewNow().id === id && dungeon.engine.viewNow().ch === ch, [id, ch]);
+    await settle();
+    const plan = await G(() => dungeon.engine.viewNow().solution());
+    if (plan.length > 1) await tap(plan[0]);
+    await settle();
+    await page.setViewportSize({ width: height, height: width });
+    await settle();
+    await shot(`turn-${id}-${ch}`);
+    const lost = await G(() => {
+      const e = dungeon.engine;
+      return e.viewNow().targets.filter((t) => !t.off?.()).filter((t) => {
+        const s = e.screenOf(t.pos);
+        return e.pick(s.x, s.y) !== t || s.x < 0 || s.y < 0 || s.x > innerWidth || s.y > innerHeight;
+      }).map((t) => t.id);
+    });
+    assert.deepEqual(lost, [], `${id} ${ch}: out of reach after turning`);
+    await solveTurned();
+    step(`turned in ${id} ${ch}`);
+  }
+
   } else if (ROOM_NAMES.includes(roomId)) {
   await enter();
   for (const ch of chamberName ? [chamberName] : ["door", "twist", "treasure"]) {
@@ -320,7 +364,11 @@ try {
     for (let k = 1; k <= 3; k++) {
       await settle();
       if ((await key()) !== old) break;
-      for (const id of await G(() => dungeon.engine.viewNow().wrong())) await tap(id);
+      for (const id of await G(() => dungeon.engine.viewNow().wrong())) {
+        await until(() => !dungeon.engine.viewNow().busy);
+        await tap(id);
+        await page.waitForTimeout(300);
+      }
       if (roomId !== "bridge") {
         await until((k) => dungeon.engine.viewNow().session.cur.help >= k, k);
         if (k === 1) await page.waitForTimeout(500), await shot(`${roomId}-${ch}-2`);

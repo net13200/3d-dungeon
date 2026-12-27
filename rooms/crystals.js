@@ -83,8 +83,14 @@ export class Crystals extends Room {
     this.board.position.set(w ? -6.3 : 0, w ? 1.5 : 2.6, w ? -2.6 : -5.6);
     this.board.scale.setScalar(w ? 1.08 : 1);
     this.keys?.layout();
+    this.picked?.forEach((k, i) => k && this.keys?.tiles[k.key].position.copy(this.rootSpot(i)).add(v3(0, 0.5, 0.2)));
+    this.keys?.tiles.forEach((t) => t.gone && (t.position.y = -2));
     this.roots.forEach((t, i) => t.position.copy(this.rootSpot(i)));
-    this.tablets.forEach((t, i) => t.position.copy(t.used ? this.branch(t.branch) : this.tabletAt(i)));
+    this.tablets.forEach((t) => {
+      if (t.gone) return;
+      if (t.used && t.branch === undefined) return t.position.copy(this.rootSpot(1).add(v3(0, 1.4, 0.6)));
+      t.position.copy(t.used ? this.branch(t.branch) : this.tabletAt(t.home));
+    });
     this.spots.forEach((g, i) => g.position.copy(this.spotAt(i)));
     if (this.key) {
       this.hero.place(w ? 5 : 0, w ? -4.6 : -2.6, 0.2);
@@ -367,7 +373,12 @@ export class Crystals extends Room {
   async firstStep() {
     const p = this.p;
     if (p.kind === "key") return void (await this.speak("signTogether", say("key", p.say)));
+    // When one is missing, giving it would be the whole solution: two wrong ones go away instead.
     if (this.stage === "root") {
+      if ([0, 1, 2].filter((i) => this.picked[i] && p.root.includes(this.picked[i].c)).length === 2) {
+        await this.speak("crLookRoot");
+        return this.clear(this.keys.tiles.filter((t, i) => !t.off && !p.root.includes(p.letters[i])));
+      }
       await this.speak("crOneTogether");
       if (this.gone) return;
       [0, 1, 2].forEach((i) => this.picked[i] && !p.root.includes(this.picked[i].c) && this.home(i));
@@ -376,19 +387,25 @@ export class Crystals extends Room {
       if (c) this.letter(p.letters.indexOf(c));
       return void (await wait(0.4));
     }
-    if (p.kind === "root") {
-      // Two of the four tablets go away.
-      const away = this.tablets.filter((t) => !t.used && t.w !== p.extra).slice(0, 2);
+    if (p.kind === "root" || this.found === 2) {
+      const right = p.kind === "root" ? [p.extra] : p.words;
       this.point(this.rootSpot(1), 2.2);
       await this.speak("crLookFamily");
-      away.forEach((t) => ((t.used = true), this.fly(t, t.position.clone().setY(-2), { arc: 0 })));
-      return;
+      return this.clear(this.tablets.filter((t) => !t.used && !right.includes(t.w)));
     }
     await this.speak("crOneTogether");
     if (this.gone) return;
     const t = this.tablets.find((x) => !x.used && p.words.includes(x.w));
     this.busy = false;
     await this.bring(t);
+  }
+  // Sinks two of these stones into the floor, but always leaves a wrong one to think about.
+  clear(list) {
+    if (this.gone) return;
+    list.slice(0, Math.min(2, list.length - 1)).forEach((t) => {
+      t.off = t.used = t.gone = true;
+      this.fly(t, t.position.clone().setY(-2), { arc: 0 });
+    });
   }
   async demo() {
     const p = this.p;
@@ -443,7 +460,7 @@ export class Crystals extends Room {
     const p = this.p;
     if (p.kind === "key") return ["spot" + this.spots.findIndex((g, i) => i !== p.answer && !g.empty)];
     if (this.stage === "root") {
-      const bad = p.letters.findIndex((c) => !p.root.includes(c));
+      const bad = p.letters.findIndex((c, i) => !p.root.includes(c) && !this.keys.tiles[i].off);
       const good = this.solution();
       return [...good.slice(0, good.length - 1), "key" + bad];
     }
