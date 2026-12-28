@@ -446,6 +446,8 @@ export function moonlight(list, back, reach = 3) {
   return new THREE.Mesh(g, beam);
 }
 const beam = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+// Cut stone round doors and windows is a little lighter than the wall.
+export const pale = (wall) => shade(wall, 1.3);
 export const THEMES = {
   vault: { bg: "#1a1430", floor: "#8a7455", wall: "#7b6590", rug: "#b0506a" },
   stairs: { bg: "#16203c", floor: "#64799e", wall: "#5f77a3", rug: "#4f6fc0" },

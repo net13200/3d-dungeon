@@ -63,7 +63,7 @@ It has its own four levels, matched separately from the arithmetic (`puzzles/sig
 | `puzzles/index.js` | Every room's puzzles in one place. A module exports `LEVELS`, `MISTAKES` and `generate(chamber, level, seed, index)`; all pure and seedable |
 | `puzzles/sign.js` | The door riddles |
 | `puzzles/words.js`, `puzzles/chess/` | Copied from Spelling-bee and Sugi Chess, contents unchanged |
-| `rooms/` | `hub`, `hall` (a room's three doors), `room` (what the puzzle rooms share), one file per room, `keys` (letter stones), `lair` (dragon and bells), `flight` over the `kingdom` (the land, computed from the one height rule in `land`), `growth` (ivy, seams and rubble of each room, the hoard), `walk` (moving around) |
+| `rooms/` | `hub`, `hall` (a room's three doors), `room` (what the puzzle rooms share), one file per room, `keys` (letter stones), `door` (the round doors and their gems), `lair` (dragon and bells), `flight` over the `kingdom` (the land, computed from the one height rule in `land`), `growth` (ivy, seams and rubble of each room, the hoard), `walk` (moving around) |
 | `js/match.js`, `js/session.js` | Difficulty matching; which puzzle is next and what is remembered |
 | `js/store.js` | Saving, repair of old saves, backup |
 | `js/phrases.js` | Everything spoken, one fixed key each; `RECORDINGS` replaces a phrase by a file in `audio/` |

@@ -40,7 +40,7 @@ export class Forge extends Room {
   }
   layout() {
     const w = this.wide;
-    this.door.position.set(w ? 1.4 : -2.7, 1.9, w ? -7.6 : -8.9);
+    this.door.position.set(w ? 1.4 : -2.7, 1.95, w ? -7.6 : -8.9);
     this.anvil.position.set(w ? -7.6 : 2, 0, w ? -2.9 : -6);
     const { x, z } = this.anvil.position;
     this.hero.place(w ? x - 1.6 : x + 2.3, w ? z - 2 : z - 0.4, w ? 0.5 : -0.9);

@@ -16,6 +16,7 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 - [ ] **The new mice, stone guardian and forge animals** (frog, crocodile, rabbit, cat, baby).
 - [ ] The face of the explorer.
 - [ ] **The new land under the flight**: mountains with snow, a river with a stone bridge, woods, mills that turn, a bigger castle. Smooth? Does the first flight start without a long wait?
+- [ ] **The new round doors**: a ring of stone, a wheel that turns before the door opens, and three gems that light up, one for each puzzle solved.
 - [ ] **The garden, the dragon's den and the room walls**: ivy, flowers, gold in the stone, the hoard. Does any of it distract from the reading?
 
 - [ ] **The new icon** (Nitzotz in the castle gate). A phone keeps the old one until the game is added to the home screen again.

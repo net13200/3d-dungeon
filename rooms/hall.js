@@ -2,8 +2,9 @@
 import * as THREE from "three";
 import { Walk } from "./walk.js";
 import { lights, landscape, tween, ease } from "../js/engine.js";
-import { dressing, moonlight, motes, rug, THEMES, crystal, cone, mesh, glowing, part, halo, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
+import { dressing, moonlight, motes, rug, THEMES, pale, crystal, cone, mesh, glowing, part, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
 import { growth } from "./growth.js";
+import { vaultDoor } from "./door.js";
 import { CHAMBERS } from "../js/config.js";
 
 const PI = Math.PI;
@@ -41,40 +42,6 @@ const CORNERS = {
 };
 const corner = (id, k) => CORNERS[id](k);
 
-// A round vault door on a hinge. swing(k): 0 shut, 1 open.
-export function vaultDoor(color, r = 1.5, pic = null) {
-  const g = new THREE.Group();
-  const l = [part(tor(r + 0.18, 0.24, 6, 28), "#5d5088", [0, 0, 0.05])];
-  for (let i = 0; i < 12; i++) l.push(part(ico(0.1, 0), "#d9cff2", [Math.cos((i * PI) / 6) * (r + 0.18), Math.sin((i * PI) / 6) * (r + 0.18), 0.28]));
-  g.add(mesh(l));
-  const inside = glowing([part(new THREE.CircleGeometry(r, 28), "#ffe9a8", [0, 0, -0.12])]);
-  inside.visible = false;
-  g.add(inside);
-  const hinge = new THREE.Group();
-  hinge.position.x = -r;
-  const d = [part(cyl(r, r, 0.3, 28), color, [r, 0, 0.05], [PI / 2, 0, 0]), part(tor(r * 0.86, 0.07, 5, 28), "#fff1c4", [r, 0, 0.2])];
-  if (pic) d.push(...picture(pic, r * 0.62).map((q) => q.translate(r, 0, 0.26)));
-  else {
-    d.push(part(tor(r * 0.42, 0.09, 6, 20), "#7a5a2c", [r, 0, 0.34]));
-    for (let i = 0; i < 3; i++) d.push(part(cyl(0.06, 0.06, r * 1.05, 6), "#7a5a2c", [r, 0, 0.34], [0, 0, (i * PI) / 3]));
-    d.push(part(ico(0.17, 1), "#ffd35c", [r, 0, 0.4]));
-  }
-  hinge.add(mesh(d));
-  g.add(hinge);
-  const h = halo("#ffdf8a", r * 4.4, 0.6);
-  h.position.z = 0.6;
-  h.visible = false;
-  g.add(h);
-  g.halo = h;
-  g.swing = (k) => {
-    hinge.rotation.y = -k * 1.9;
-    inside.visible = k > 0.02;
-    h.visible = k > 0.02;
-    h.material.opacity = 0.6 * k;
-  };
-  return g;
-}
-
 export class Hall extends Walk {
   /* won(ch) → finished before. free: the parent opened every chamber, so the doors
    * are the three chambers and there is no sign. on: { chamber(ch), door(i) } */
@@ -82,6 +49,7 @@ export class Hall extends Walk {
     const theme = THEMES[id];
     super({ area: { inside: (x, z) => Math.abs(x) < 5 && z > -2.9 && z < 3.2, blocks: [] }, background: theme.bg });
     this.free = free;
+    this.stone = pale(theme.wall);
     lights(this.scene, { reach: 9 });
     const s = [...floorTiles(50.4, 21.6, 1.2, theme.floor, () => true, (x, z) => Math.min(1, 0.6 + Math.max(0, z + 10.2) * 0.16) * (1 - 0.4 * Math.min(1, Math.max(0, (Math.abs(x) - 5) / 9)))).map((g) => g.translate(0, 0, 6))];
     s.push(...wall(50, 20, theme.wall, 3).map((g) => g.translate(0, 0, -4.2)));
@@ -126,7 +94,7 @@ export class Hall extends Walk {
       });
     });
     this.doors = [];
-    if (free) this.hang(CHAMBERS.map((ch) => vaultDoor(CHAMBER_COLORS[ch], 1.4)));
+    if (free) this.hang(CHAMBERS.map((ch) => vaultDoor(CHAMBER_COLORS[ch], { r: 1.4, stone: this.stone })));
     this.hero.place(0, 2.4, PI);
     this.pal.place(-1.1, 2.8, 0);
   }
@@ -149,7 +117,7 @@ export class Hall extends Walk {
   // Puts up a riddle from puzzles/sign.js.
   riddle(p) {
     this.ring.visible = false;
-    this.hang(p.doors.map((d) => vaultDoor(DOOR_COLORS[d.color], 1.4, d.pic)));
+    this.hang(p.doors.map((d) => vaultDoor(DOOR_COLORS[d.color], { r: 1.4, pic: picture(d.pic, 0.87), stone: this.stone })));
     this.board.redraw((c, w, h) => {
       plate(c, w, h, "#fff3d6", "#a8703c", 0.1);
       c.direction = "rtl";

@@ -26,7 +26,9 @@ const mushrooms = (q, w, n, colors) => Array.from({ length: n }, (_, i) => {
  * what shines (or null). */
 export function growth(id, { w = 26, h = 7.4, back = 0 } = {}) {
   const q = seeded({ vault: 11, stairs: 12, crystals: 13, forge: 14, bridge: 15, statues: 16, lair: 17 }[id]);
-  const ok = (x, y) => Math.abs(x) < w / 2 && Math.abs(x) > 1.9 && y > 0.1 && y < h + 0.2;
+  // Nothing shines out from behind a door.
+  const doors = { forge: [-2.7, 1.4], crystals: [2.9, 1, 2] }[id] || [];
+  const ok = (x, y) => !(y < 4.6 && doors.some((d) => Math.abs(x - d) < 2.4)) && Math.abs(x) < w / 2 && Math.abs(x) > 1.9 && y > 0.1 && y < h + 0.2;
   const lines = (n, down, o = {}) => wander(starts(q, w, h, n, down), { seed: n + h, ok, ...o });
   let l = [];
   let shine = [];

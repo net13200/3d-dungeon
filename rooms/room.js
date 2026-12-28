@@ -6,10 +6,9 @@ import * as THREE from "three";
 import { growth } from "./growth.js";
 import { Hero, Hatchling } from "../js/actors.js";
 import { tween, wait, ease, lights, reduced, landscape } from "../js/engine.js";
-import { dressing, moonlight, motes, rug, mesh, glowing, part, ico, tor, torch, floorTiles, wall, THEMES, CHAMBER_COLORS } from "../js/kit.js";
-import { vaultDoor } from "./hall.js";
+import { dressing, moonlight, motes, rug, mesh, glowing, part, ico, tor, torch, floorTiles, wall, THEMES, pale, CHAMBER_COLORS } from "../js/kit.js";
+import { vaultDoor } from "./door.js";
 import { showFocus } from "./walk.js";
-import { lit, KIND } from "../js/surface.js";
 import { sfx } from "../js/audio.js";
 
 export const PI = Math.PI;
@@ -39,14 +38,8 @@ export class Room {
     this.pal = new Hatchling();
     this.add(this.hero.group);
     this.add(this.pal.group);
-    this.door = this.add(vaultDoor(CHAMBER_COLORS[ch] || "#ffd257", 1.5));
-    this.gems = [0, 1, 2].map((k) => {
-      const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: lit({ color: "#584a7c", roughness: 0.2 }, KIND.gem) });
-      this.door.add(m);
-      m.position.set((1 - k) * 0.65, 2.15, 0.2);
-      m.visible = !session.single;
-      return m;
-    });
+    this.door = this.add(vaultDoor(CHAMBER_COLORS[ch] || "#ffd257", { stone: pale(this.theme.wall), lean: 0.4, steps: 1.95 }));
+    this.gems = session.single ? [] : this.door.gems();
     this.build();
   }
   get wide() {
@@ -117,9 +110,7 @@ export class Room {
   }
   showGems(all = false) {
     this.gems.forEach((g, k) => {
-      const on = all || k < this.session.index;
-      g.material.color.set(on ? "#ffe27a" : "#584a7c");
-      g.material.emissive.set(on ? "#c98a1e" : "#000000");
+      g.shine(all || k < this.session.index);
     });
   }
   // The riddle, and the first time also how to play it, pointing at each thing.

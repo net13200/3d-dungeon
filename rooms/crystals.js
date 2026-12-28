@@ -75,7 +75,7 @@ export class Crystals extends Room {
   layout() {
     const w = this.wide;
     this.cx = w ? -5.2 : 0;
-    this.door.position.set(this.key ? (w ? 2 : 0) : w ? 1 : 2.9, 1.9, w ? -7.8 : -8.9);
+    this.door.position.set(this.key ? (w ? 2 : 0) : w ? 1 : 2.9, 1.95, w ? -7.8 : -8.9);
     this.big.position.set(this.cx, 0, -6.2);
     this.shine.position.set(this.cx, 1.6, -6);
     this.big.visible = this.shine.visible = !this.key;

@@ -25,7 +25,7 @@ export class Stairs extends Room {
   }
   layout() {
     const w = this.wide;
-    this.door.position.set(w ? 1 : 2.6, 1.9, -8.9);
+    this.door.position.set(w ? 1 : 2.6, 1.95, -8.9);
     this.board.position.set(w ? -5.8 : -2.3, 2.6, w ? -5 : -7.2);
     if (this.p) {
       this.steps.forEach((s, i) => s.position.copy(this.stepAt(i)));

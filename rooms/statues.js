@@ -96,7 +96,7 @@ export class Statues extends Room {
   }
   layout() {
     const w = this.wide;
-    this.door.position.set(w ? -7.6 : 2.7, 1.8, w ? -7.4 : -8.9);
+    this.door.position.set(w ? -7.6 : 2.7, 1.95, w ? -7.4 : -8.9);
     this.undoStone.position.set(w ? 7.2 : 2.2, 0.5, w ? 0.4 : 6.5);
     this.againStone.position.set(w ? 7.2 : -2.2, 0.5, w ? 2.9 : 6.5);
     this.hero.place(w ? -6.9 : -2.4, w ? 1.6 : -6.4, 0.4);

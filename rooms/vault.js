@@ -9,11 +9,10 @@ import { Table, digits, total, check, nextMove, level, VALUE } from "../puzzles/
 import { Hero, Hatchling } from "../js/actors.js";
 import { figure } from "../js/models.js";
 import { landscape, tween, wait, ease, lights, reduced } from "../js/engine.js";
-import { dressing, moonlight, motes, mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, sign, plate, FONT, floorTiles, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
+import { dressing, moonlight, motes, mesh, glowing, part, merge, halo, box, block, cyl, ico, tor, star, sign, plate, FONT, floorTiles, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
 import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
-import { vaultDoor } from "./hall.js";
+import { vaultDoor } from "./door.js";
 import { showFocus } from "./walk.js";
-import { lit, KIND } from "../js/surface.js";
 import { sfx, say } from "../js/audio.js";
 import { num } from "../js/phrases.js";
 
@@ -231,14 +230,8 @@ export class Vault {
     this.price.rotation.x = -PI / 2 + TILT;
     this.board = add(sign(4.5, 4.7, 560, () => {}, { transparent: true }));
     this.board.rotation.x = -0.62;
-    this.door = add(vaultDoor(CHAMBER_COLORS[this.ch], 1.75));
-    this.gems = [0, 1, 2].map((k) => {
-      const m = mesh([part(ico(0.24, 0), "#ffffff")], { cast: false, material: lit({ color: "#584a7c", roughness: 0.2 }, KIND.gem) });
-      this.door.add(m);
-      m.position.set((1 - k) * 0.7, 2.45, 0.2);
-      m.visible = !this.session.single;
-      return m;
-    });
+    this.door = add(vaultDoor(CHAMBER_COLORS[this.ch], { r: 1.65, stone: "#8d75bd", lean: 0.4, steps: 2.1 }));
+    this.gems = this.session.single ? [] : this.door.gems();
 
     const texture = drumTexture();
     const dg = drumGeometry(1.6);
@@ -305,7 +298,7 @@ export class Vault {
       this.dials.forEach((g, i) => g.position.set(8.2 + (1 - i) * 2.15, 0, -1.7));
       this.wheel.position.set(8.2, 0, 1.9);
       this.board.position.set(-7.5, 2.05, -2.2);
-      this.door.position.set(-7.5, 2.3, -9.9);
+      this.door.position.set(-7.5, 2.1, -9.9);
     } else {
       this.dials.forEach((g, i) => g.position.set(X[i], 0, 5.2));
       this.wheel.position.set(0, 0, 8.75);
@@ -378,10 +371,7 @@ export class Vault {
   }
   showGems() {
     const n = this.session.index;
-    this.gems.forEach((g, k) => {
-      g.material.color.set(k < n ? "#ffe27a" : "#584a7c");
-      g.material.emissive.set(k < n ? "#c98a1e" : "#000000");
-    });
+    this.gems.forEach((g, k) => g.shine(k < n));
   }
   at(i, n, tray) {
     const s = slot(i, n, tray);
@@ -757,12 +747,7 @@ export class Vault {
     this.pal.play("happy");
     this.puff(this.wheel.position.clone().setY(1), 20);
     tween(0.9, (k) => (this.wheel.halo.material.opacity = Math.sin(k * PI) * 0.8), this);
-    this.gems.forEach((g, k) => {
-      if (k < this.session.index || result.done) {
-        g.material.color.set("#ffe27a");
-        g.material.emissive.set("#c98a1e");
-      }
-    });
+    this.gems.forEach((g, k) => g.shine(k < this.session.index || result.done));
     await this.speak(inHead ? "inHead" : "praise" + Math.floor(Math.random() * 4));
     if (this.gone) return;
     if (!result.done) {

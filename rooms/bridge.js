@@ -31,7 +31,7 @@ export class Bridge extends Room {
   layout() {
     const w = this.wide;
     this.shift = 0;
-    this.door.position.set(w ? 0 : -2.7, 1.9, -8.9);
+    this.door.position.set(w ? 0 : -2.7, 1.95, -8.9);
     this.board.position.set(w ? -7.3 : 2.2, w ? 0.9 : 1.9, w ? -3.6 : -7.6);
     this.keys?.layout();
     if (this.p) {
