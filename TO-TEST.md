@@ -15,6 +15,8 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 - [ ] **The new great dragon**: curled up asleep, waking with a big yawn, and in the air with the two friends on his back.
 - [ ] **The new mice, stone guardian and forge animals** (frog, crocodile, rabbit, cat, baby).
 - [ ] The face of the explorer.
+- [ ] **The new land under the flight**: mountains with snow, a river with a stone bridge, woods, mills that turn, a bigger castle. Smooth? Does the first flight start without a long wait?
+- [ ] **The garden, the dragon's den and the room walls**: ivy, flowers, gold in the stone, the hoard. Does any of it distract from the reading?
 
 - [ ] **The new icon** (Nitzotz in the castle gate). A phone keeps the old one until the game is added to the home screen again.
 - [ ] **The SugiGames trailer** now stops at this game, and its card there has a "▶ Watch" clip.

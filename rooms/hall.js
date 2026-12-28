@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { Walk } from "./walk.js";
 import { lights, landscape, tween, ease } from "../js/engine.js";
-import { dressing, moonlight, motes, rug, THEMES, crystal, cone, mesh, glowing, part, halo, box, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
+import { dressing, moonlight, motes, rug, THEMES, crystal, cone, mesh, glowing, part, halo, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
+import { growth } from "./growth.js";
 import { CHAMBERS } from "../js/config.js";
 
 const PI = Math.PI;
@@ -82,8 +83,8 @@ export class Hall extends Walk {
     super({ area: { inside: (x, z) => Math.abs(x) < 5 && z > -2.9 && z < 3.2, blocks: [] }, background: theme.bg });
     this.free = free;
     lights(this.scene, { reach: 9 });
-    const s = [...floorTiles(38, 21.6, 1.2, theme.floor, () => true, (x, z) => Math.min(1, 0.6 + Math.max(0, z + 10.2) * 0.16) * (1 - 0.4 * Math.min(1, Math.max(0, (Math.abs(x) - 5) / 9)))).map((g) => g.translate(0, 0, 6))];
-    s.push(...wall(38, 20, theme.wall, 3).map((g) => g.translate(0, 0, -4.2)));
+    const s = [...floorTiles(50.4, 21.6, 1.2, theme.floor, () => true, (x, z) => Math.min(1, 0.6 + Math.max(0, z + 10.2) * 0.16) * (1 - 0.4 * Math.min(1, Math.max(0, (Math.abs(x) - 5) / 9)))).map((g) => g.translate(0, 0, 6))];
+    s.push(...wall(50, 20, theme.wall, 3).map((g) => g.translate(0, 0, -4.2)));
     // Something from the room itself lies in the corners.
     for (const k of [-1, 1]) s.push(...corner(id, k).map((g) => g.translate(k * 5.6, 0, -2.7)));
     const carpet = rug(2.6, 6.4, theme.rug);
@@ -91,7 +92,9 @@ export class Hall extends Walk {
     this.scene.add(carpet);
     // Portrait shows only the middle; the pillars and windows stand beside it.
     const { stones, panes, beams } = dressing(theme.wall, -4.2, { pillars: [6.3], windows: [9.4] });
-    s.push(...stones);
+    const { parts, shine } = growth(id, { w: 24, back: -4.2 });
+    s.push(...stones, ...parts);
+    if (shine) this.scene.add(shine);
     this.scene.add(glowing(panes), moonlight(beams, -4.2));
     this.motes = motes(26, [0, 0.8, 0, 14, 4, 7], "#ffe2a8", 0.18);
     this.scene.add(this.motes);

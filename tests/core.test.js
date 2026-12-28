@@ -169,3 +169,13 @@ test("a level the parent chooses holds for that chamber alone, also from an old 
   assert.equal(state.rooms.stairs.match.level, 2);
   assert.equal(state.rooms.stairs.match.recent.length, 0);
 });
+
+test("the land under the flight fits itself on every side, and the dragon stays above it", async () => {
+  const { land, ground, T, SAILS } = await import("../rooms/land.js");
+  for (let i = 0; i < 3000; i++) {
+    const [x, z] = [((i * 0.618) % 1) * T - T / 2, ((i * 0.7549) % 1) * T - T / 2];
+    assert.ok(Math.abs(land(x, z) - land(x + T, z - T)) < 1e-6, `edge at ${x}, ${z}`);
+    assert.ok(land(x, z) < ground(x, z) + 9, `too high at ${x}, ${z}`);
+  }
+  for (const [x, , z] of SAILS) assert.ok(land(x, z) > 0.5, "a mill stands on dry land");
+});

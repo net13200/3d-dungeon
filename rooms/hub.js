@@ -4,7 +4,9 @@ import { Walk } from "./walk.js";
 import { Mouse } from "../js/actors.js";
 import { lights } from "../js/engine.js";
 import { KIND } from "../js/surface.js";
-import { hash, tree, round, fadeDown, motes, mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, floorTiles, wall, torch, plant, crystal, scaleShape } from "../js/kit.js";
+import { hash, motes, mesh, glow, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, floorTiles, wall, torch, plant, crystal, scaleShape } from "../js/kit.js";
+import { lump, rock, tree, fir, grass, flowers, wander, ivy, tower } from "../js/grow.js";
+import { seeded, noise } from "../js/noise.js";
 import { ROOMS } from "../js/config.js";
 
 const PI = Math.PI;
@@ -76,45 +78,83 @@ function garden() {
     list.map((q) => {
       const a = q.attributes.color;
       const f = fade(x, z);
-      for (let i = 0; i < a.count; i++) k.fromBufferAttribute(a, i).multiplyScalar(0.72).lerp(night, f).toArray(a.array, i * 3);
+      for (let i = 0; i < a.count; i++) k.fromBufferAttribute(a, i).multiplyScalar(0.85).lerp(night, f).toArray(a.array, i * 3);
       return q.translate(x, Y, z);
     });
-  // Broad steps and a winding path.
+  // Broad steps and a winding path of flat stones.
   for (let i = 0; i < 4; i++) l.push(part(block(6.4 + i * 0.7, 0.36, 1.1, 0.08), ["#8a7cb8", "#7c6eaa"][i % 2], [0, -0.22 - i * 0.32, R + 0.9 + i * 0.75], [0, 0, 0], 1, KIND.stone));
-  for (let i = 0; i < 16; i++) l.push(...dark([part(cyl(0.95 + hash(i, 4) * 0.35, 1.2, 0.16, 7), "#8f86b0", [0, 0.06, 0], [0, i, 0], [1.25, 1, 0.75], KIND.stone)], Math.sin(i * 0.42) * 2.4 + (i % 2 ? 0.8 : -0.8), R + 4.4 + i * 1.15));
-  // Trees, bushes and flowers, never in front of a door.
+  for (let i = 0; i < 26; i++) {
+    const [x, z] = [Math.sin(i * 0.26) * 2.4 + (i % 2 ? 0.95 : -0.75) + (hash(i, 6) - 0.5) * 0.4, R + 4.3 + i * 0.75];
+    l.push(...dark([lump(0.85 + hash(i, 4) * 0.35, "#8f86b0", { seed: i, squash: 0.16, rough: 0.3, fine: 1.1, detail: 1, cut: true, foot: 0.7, deep: 0.1, kind: KIND.stone })], x, z));
+  }
+  // Trees, bushes, grass and flowers, never in front of a door.
+  const open = (x, z) => !(z > 7 && Math.abs(x) < 5.4) && !(z < -7 && Math.abs(x) < 13 && z > -19);
   for (let i = 0; i < 74; i++) {
     const a = hash(i, 11) * PI * 2;
     const r = 11.6 + hash(i, 12) * 17;
     const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
-    if (z > 7 && Math.abs(x) < 5.4) continue;
-    if (z < -7 && Math.abs(x) < 13 && z > -19) continue;
+    if (!open(x, z)) continue;
     const size = 0.75 + hash(i, 13) * 0.6;
-    l.push(...dark([part(new THREE.CircleGeometry(1.25 * size, 16), "#265850", [0.25, 0.09, 0.1], [-PI / 2, 0, 0])], x, z));
+    l.push(...dark([part(new THREE.CircleGeometry(1.25 * size, 12), "#265850", [0.25, 0.09, 0.1], [-PI / 2, 0, 0])], x, z));
     const kind = hash(i, 14);
-    if (kind < 0.6) l.push(...dark(tree(["#4f9a68", "#5aa570", "#c987b0"][i % 7 === 0 ? 2 : i % 2]).map((q) => q.scale(size, size, size)), x, z));
-    else l.push(...dark([[0, 0.4, 0, 0.7], [0.6, 0.3, 0.2, 0.5], [-0.55, 0.32, 0.1, 0.52]].map(([bx, by, bz, br]) => fadeDown(part(round(br), "#4d9466", [bx, by, bz], [0, 0, 0], [1, 0.85, 1], KIND.soft), 0.45)).concat([0, 1, 2, 3].map((j) => part(ico(0.1), ["#ffb3d0", "#ffe08a"][i % 2], [Math.cos(j * 2.1) * 0.55, 0.75, 0.25 + Math.sin(j * 2.1) * 0.35]))), x, z));
+    const near = r < 19;
+    if (kind < 0.45) l.push(...dark(tree(["#4f9a68", "#5aa570", "#c987b0"][i % 7 === 0 ? 2 : i % 2], i, { near }).map((q) => q.scale(size, size, size)), x, z));
+    else if (kind < 0.62) l.push(...dark([fir("#3f8f68", i).scale(size, size, size)], x, z));
+    else {
+      l.push(...dark([[0, 0.4, 0, 0.72], [0.62, 0.3, 0.2, 0.5], [-0.55, 0.32, 0.1, 0.55]].map(([bx, by, bz, br], j) => lump(br, "#4d9466", { seed: i * 3 + j, at: [bx, by, bz], detail: near ? 2 : 1, rough: 0.22, fine: 2.4, foot: 0.45 })), x, z));
+      l.push(...dark([flowers([0, 1, 2, 3, 4].map((j) => [Math.cos(j * 2.1) * 0.6, 0.45, 0.2 + Math.sin(j * 2.1) * 0.4, 1.1, ["#ffb3d0", "#ffe08a", "#cdb8ff"][i % 3]]), i)], x, z));
+    }
+  }
+  const q = seeded(21);
+  const tufts = [];
+  const blooms = [];
+  for (let i = 0; i < 900; i++) {
+    const [a, r] = [q(0, PI * 2), q(10.2, 24)];
+    const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
+    if (!(open(x, z) || (z > 9 && Math.abs(x) > 4)) || noise(x * 0.3, 1, z * 0.3) < 0.5) continue;
+    if (i % 5) tufts.push([x, Y, z, q(0.8, 1.35)]);
+    else blooms.push([x, Y, z, q(1, 1.4), ["#ffb3d0", "#ffe08a", "#cdb8ff", "#ffffff"][Math.floor(noise(x * 0.2, 7, z * 0.2) * 4)]]);
+  }
+  const shaded = (g) => {
+    const [at, c] = [g.attributes.position, g.attributes.color];
+    for (let i = 0; i < at.count; i++) k.fromBufferAttribute(c, i).multiplyScalar(1.05).lerp(night, fade(at.getX(i), at.getZ(i))).toArray(c.array, i * 3);
+    return g;
+  };
+  l.push(shaded(grass(tufts, ["#4f9a68", "#63ad6c", "#3f8a60"], 5, 5)), shaded(flowers(blooms, 6)));
+  for (let i = 0; i < 26; i++) {
+    const [a, r] = [q(0, PI * 2), q(10.4, 22)];
+    const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
+    if (open(x, z)) l.push(...dark([rock(q(0.3, 0.75), "#8f86b0", i, [0, 0.1, 0])], x, z));
   }
   // The castle behind the hall: walls, towers, and light in the windows.
-  const tower = (x, z, r, h, roof) => {
-    const at = [part(cyl(r, r * 1.12, h, 14), "#7466a4", [0, h / 2, 0], [0, 0, 0], 1, KIND.stone), part(cyl(r * 1.22, r * 1.05, 0.7, 14), "#8a7cba", [0, h, 0], [0, 0, 0], 1, KIND.stone), part(cone(r * 1.45, r * 2, 14), roof, [0, h + 0.3 + r, 0]), part(ico(0.2), "#ffc93c", [0, h + 0.4 + r * 2, 0])];
-    l.push(...at.map((q) => q.translate(x, Y, z)));
+  const shine = [];
+  const keep = (x, z, r, h, roof, look = [0], flag = null) => {
+    const from = shine.length;
+    l.push(tower(r, h, { roof, look, flag, panes: shine }).translate(x, Y, z));
+    shine.slice(from).forEach((g) => g.translate(x, Y, z));
   };
-  l.push(part(block(21, 5.6, 3, 0.12), "#5f5290", [0, Y + 2.8, -13.6], [0, 0, 0], 1, KIND.stone));
-  for (let i = -8; i <= 8; i++) l.push(part(box(0.7, 0.7, 0.7), "#7a6cab", [i * 1.2, Y + 5.9, -12.5], [0, 0, 0], 1, KIND.stone));
-  tower(-10.6, -12.4, 1.7, 7, "#b0506a");
-  tower(10.6, -12.4, 1.7, 7, "#4f6fc0");
-  tower(-4.6, -16.6, 1.9, 8.4, "#4f6fc0");
-  tower(4.6, -16.6, 1.9, 8.4, "#b0506a");
-  tower(0, -19, 2.4, 10, "#8a5fd0");
+  l.push(part(block(21, 5.6, 3, 0.12), "#5f5290", [0, Y + 2.8, -13.6], [0, 0, 0], 1, KIND.stone), part(block(21.2, 0.4, 3.3, 0.08), "#7a6cab", [0, Y + 5.3, -13.6], [0, 0, 0], 1, KIND.stone));
+  for (let i = -8; i <= 8; i++) l.push(part(box(0.7, 0.7, 0.7), "#7a6cab", [i * 1.2, Y + 5.9, -12.4], [0, 0, 0], 1, KIND.stone));
+  keep(-10.6, -12.4, 1.7, 7.4, "#b0506a", [-0.3, 0.6], "#ffc93c");
+  keep(10.6, -12.4, 1.7, 7.4, "#4f6fc0", [-0.6, 0.3], "#ffc93c");
+  keep(-4.6, -16.6, 1.9, 8.8, "#4f6fc0", [-0.35, 0.35]);
+  keep(4.6, -16.6, 1.9, 8.8, "#b0506a", [-0.35, 0.35]);
+  keep(0, -19, 2.4, 10.4, "#8a5fd0", [-0.45, 0, 0.45], "#ff9ab8");
   // Merlons along the hall's own wall.
   for (let i = -16; i <= 16; i++) {
     const a = (i * 7.5 * PI) / 180;
     if (Math.abs(i) < 3) continue;
     l.push(part(box(0.62, 0.6, 0.62), "#8577b4", [Math.sin(a) * (R + 0.8), 5.85, -Math.cos(a) * (R + 0.8)], [0, -a, 0], 1, KIND.stone));
   }
-  return l;
+  // Ivy hangs over the wall between the doors, and up the outside.
+  for (const [deg, seed] of [[-17, 1], [17, 2], [-53, 3], [53, 4], [-89, 5], [89, 6]]) {
+    const a = (deg * PI) / 180;
+    const lines = wander([[-0.7, 5.7, -1.5, 3.6], [0.1, 5.8, -1.7, 2.6], [0.8, 5.7, -1.4, 3.2]], { seed, bend: 0.4, ok: (x, y) => Math.abs(x) < 1.25 && y > 1.2 && y < 6 });
+    l.push(ivy(lines, { seed, size: 0.27, blossom: deg % 2 ? "#ffb3d0" : null }).translate(0, 0, 0.18).applyMatrix4(new THREE.Matrix4().makeRotationY(-a).setPosition(Math.sin(a) * (R + 0.75), 0, -Math.cos(a) * (R + 0.75))));
+  }
+  return { land: merge(l), shine: glowing(shine).geometry };
 }
+let grown = null; // grown once, then kept: he comes back here often
 
 export class Hub extends Walk {
   // on: { room(id), asleep(), gate() }; done: ids of rooms whose scale is earned
@@ -131,7 +171,8 @@ export class Hub extends Walk {
       const w = merge(wall(2.5, 5.6, i % 2 ? "#6a5c98" : "#64568f", i * 7));
       s.push(w.applyMatrix4(new THREE.Matrix4().makeRotationY(-a).setPosition(Math.sin(a) * (R + 0.75), 0, -Math.cos(a) * (R + 0.75))));
     }
-    s.push(...garden());
+    grown ||= garden();
+    this.scene.add(mesh(grown.land, { cast: false }), new THREE.Mesh(grown.shine, glow));
     // The low heart of the hall, with the castle's big crystal.
     s.push(part(cyl(1.5, 1.7, 0.35, 12), "#9a8cc6", [0, 0.18, 0]), part(cyl(1.15, 1.25, 0.3, 12), "#b3a6da", [0, 0.48, 0]));
     // A patch of light for every ring on the floor, like a compass.
@@ -146,7 +187,6 @@ export class Hub extends Walk {
       h.position.set(x, 0.8, z + 0.3);
       this.scene.add(h);
     }
-    for (const [x, y, z] of [[-10.6, 3.2, -10.6], [10.6, 3.2, -10.6], [-4.6, 5.6, -14.6], [4.6, 5.6, -14.6], [0, 7, -16.5]]) bright.push(part(cyl(0.34, 0.34, 0.1, 12), "#ffd98a", [x, y, z], [PI / 2, 0, 0], [1, 1, 1.5]));
     this.scene.add(glowing(bright));
     this.torches = [];
     this.doors = [];

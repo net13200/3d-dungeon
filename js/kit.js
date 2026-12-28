@@ -379,13 +379,6 @@ export function fadeDown(g, foot = 0.6) {
   }
   return g;
 }
-export const round = (r) => new THREE.IcosahedronGeometry(r, 1);
-// A tree of round leaves, about 3 tall; each clump is darker underneath.
-export function tree(color, h = 1) {
-  const l = [part(cyl(0.16, 0.26, 1.5 * h, 7), "#6b4630", [0, 0.75 * h, 0])];
-  [[0, 2.3, 0, 1], [0.7, 1.8, 0.25, 0.68], [-0.66, 1.9, 0.1, 0.72], [0.05, 1.75, 0.65, 0.64], [0, 1.9, -0.6, 0.66]].forEach(([x, y, z, r], i) => l.push(fadeDown(part(round(r), shade(color, 0.9 + (i % 3) * 0.1), [x, y * h, z], [0, 0, 0], [1, 0.92, 1], KIND.soft), 0.45)));
-  return l;
-}
 export function crystal(color) {
   const l = [];
   [[0, 0, 1.1, 0], [0.3, 0.1, 0.7, -0.4], [-0.28, 0.12, 0.6, 0.45], [0.05, 0.3, 0.45, 0.2]].forEach(([x, z, h, r]) =>

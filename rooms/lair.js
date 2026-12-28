@@ -5,7 +5,9 @@ import { Walk } from "./walk.js";
 import { emblem, COLORS } from "./hub.js";
 import { GreatDragon } from "../js/dragon.js";
 import { lights, tween, ease, landscape } from "../js/engine.js";
-import { motes, mesh, glowing, part, halo, box, block, cyl, cone, ico, floorTiles, wall, torch } from "../js/kit.js";
+import { dressing, moonlight, motes, mesh, glowing, part, halo, cyl, ico, floorTiles, wall, torch } from "../js/kit.js";
+import { growth, hoard } from "./growth.js";
+import { rock } from "../js/grow.js";
 import { ROOMS } from "../js/config.js";
 import { sfx } from "../js/audio.js";
 
@@ -21,7 +23,17 @@ export class Lair extends Walk {
     lights(this.scene, { reach: 11, at: [0, 0, 0] });
     const s = [...floorTiles(36, 26, 1.35, "#75659e", () => true, (x, z) => (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 5.5) / 9))) * Math.min(1, 0.6 + Math.max(0, z + 9.4) * 0.14)).map((g) => g.translate(0, 0, 1)), ...wall(36, 11.2, "#64538f", 9).map((g) => g.translate(0, 0, -8.4))];
     s.push(part(cyl(4.3, 4.6, 0.3, 28), "#8b7cba", [0, 0.1, -3.8], [0, 0, 0], [1, 1, 0.72]), part(cyl(3.9, 4.1, 0.2, 28), "#b0506a", [0, 0.24, -3.8], [0, 0, 0], [1, 1, 0.72]));
-    for (const x of [-6, 6]) s.push(part(cyl(0.7, 0.85, 7, 10), "#8b7cba", [x, 3.5, -6.6]), part(cone(0.9, 1.2, 10), "#6a5a98", [x, 7.4, -6.6]));
+    // Moonlight, ivy and gold on the wall; stones round his bed, and his hoard behind it.
+    const { stones, panes, beams } = dressing("#64538f", -8.4, { pillars: [6, 12.4], windows: [0, 9.2] });
+    s.push(...stones, ...growth("lair", { w: 26, back: -8.4 }).parts);
+    this.scene.add(glowing(panes), moonlight(beams, -8.4, 4));
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * PI * 2;
+      if (Math.cos(a) > 0.35) continue; // open towards the child
+      const r = 0.42 + ((i * 7) % 5) * 0.09;
+      s.push(rock(r, ["#8b7cba", "#7a6cab", "#9a8cc6"][i % 3], i, [Math.sin(a) * 4.75, r * 0.3, -3.8 + Math.cos(a) * 3.45]));
+    }
+    s.push(...hoard([[-5.2, -5.2, 1.5, 1.1], [5.2, -5.3, 1.6, 1.25], [-3.6, -7.2, 1.3, 1.2], [3.5, -7.2, 1.4, 1.35], [-7.6, -3.4, 1.2, 0.7], [7.7, -3.2, 1.2, 0.75]]));
     this.bells = ROOMS.map((room, i) => {
       const lit = rung.includes(room.id);
       const stand = mesh([part(cyl(0.55, 0.72, 0.9, 10), "#9a8cc6", [0, 0.45, 0]), part(cyl(0.66, 0.6, 0.14, 10), "#b9abe0", [0, 0.96, 0])]);

@@ -63,11 +63,12 @@ It has its own four levels, matched separately from the arithmetic (`puzzles/sig
 | `puzzles/index.js` | Every room's puzzles in one place. A module exports `LEVELS`, `MISTAKES` and `generate(chamber, level, seed, index)`; all pure and seedable |
 | `puzzles/sign.js` | The door riddles |
 | `puzzles/words.js`, `puzzles/chess/` | Copied from Spelling-bee and Sugi Chess, contents unchanged |
-| `rooms/` | `hub`, `hall` (a room's three doors), `room` (what the puzzle rooms share), one file per room, `keys` (letter stones), `lair` (dragon and bells), `flight`, `walk` (moving around) |
+| `rooms/` | `hub`, `hall` (a room's three doors), `room` (what the puzzle rooms share), one file per room, `keys` (letter stones), `lair` (dragon and bells), `flight` over the `kingdom` (the land, computed from the one height rule in `land`), `growth` (ivy, seams and rubble of each room, the hoard), `walk` (moving around) |
 | `js/match.js`, `js/session.js` | Difficulty matching; which puzzle is next and what is remembered |
 | `js/store.js` | Saving, repair of old saves, backup |
 | `js/phrases.js` | Everything spoken, one fixed key each; `RECORDINGS` replaces a phrase by a file in `audio/` |
 | `js/surface.js` | How things look in the light: one shader for stone, wood, metal, skin, crystal, paint and water, with torch light, reflections and a plain version for slow devices. Colours that a riddle asks about must use the kind `paint`, so lamps cannot change them |
+| `js/grow.js`, `js/noise.js` | Shapes that grow from a rule and a seed, with nothing to download: noise, rocks, trees, firs, grass, flowers, ivy, seams in a wall, castle towers |
 | `js/engine.js`, `js/kit.js`, `js/actors.js`, `js/dragon.js`, `js/things.js` | Camera, input, automatic quality; low-poly parts; characters and what they wear; the 28 things of the forge |
 | `js/models.js`, `js/unpack.js`, `models/`, `tools/models/` | Sculpted characters with bones: Nitzotz, the great dragon, the explorer, the mice and the stone guardian. Each has a Python file that sculpts it from smooth volumes, made light by Blender; `clay.py` holds what they share and how to run them. `node tools/icon.mjs` draws the icons from it |
 | `js/load.js` | Gets all files at once and shows a bar on a slow first visit. After adding or changing files: `node tools/sizes.mjs` |

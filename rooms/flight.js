@@ -5,88 +5,16 @@ import * as THREE from "three";
 import { GreatDragon } from "../js/dragon.js";
 import { Hero, Hatchling } from "../js/actors.js";
 import { reduced } from "../js/engine.js";
-import { KIND } from "../js/surface.js";
-import { fadeDown, mesh, glowing, part, halo, cube as box, cyl, cone, ico, star } from "../js/kit.js";
+import { mesh, merge, glowing, part, halo, cube as box, star } from "../js/kit.js";
+import { lump } from "../js/grow.js";
+import { T, wrap, land, ground, SAILS } from "./land.js";
+import { kingdom } from "./kingdom.js";
 import { rng } from "../js/rng.js";
 import { sfx } from "../js/audio.js";
 
 const PI = Math.PI;
-const T = 170; // side of the world tile
 const SKY = "#c3dff0"; // the mist far away
 const LOW = 9;
-const wrap = (v) => ((((v + T / 2) % T) + T) % T) - T / 2;
-
-// Everything high enough to matter: { x, z, r, h }
-const PEAKS = [];
-
-function kingdom() {
-  const r = rng(77);
-  const g = [];
-  const lights = [];
-  // Meadows in several greens. The colours meet where the tile repeats.
-  const grass = part(new THREE.PlaneGeometry(T, T, 36, 36), "#ffffff", [0, 0, 0], [-PI / 2, 0, 0]);
-  const [gp, gc, ink] = [grass.attributes.position, grass.attributes.color, new THREE.Color()];
-  const w = (PI * 2) / T;
-  for (let i = 0; i < gp.count; i++) {
-    const [x, z] = [gp.getX(i), gp.getZ(i)];
-    const k = Math.sin(x * w * 3 + Math.sin(z * w * 2) * 1.6) * Math.cos(z * w * 4 + Math.sin(x * w * 2)) * 0.5 + 0.5;
-    ink.set("#5fae5e").lerp(new THREE.Color("#a5cf6c"), k).toArray(gc.array, i * 3);
-  }
-  g.push(grass);
-  const near = (x, z, d) => PEAKS.some((p) => Math.hypot(wrap(x - p.x), wrap(z - p.z)) < p.r + d);
-  // Lakes lie flat, so they may cross nothing but grass.
-  const lakes = [[-48, 34, 17], [44, -50, 14], [58, 48, 11]];
-  lakes.forEach(([x, z, k]) => {
-    g.push(part(cyl(k + 1.6, k + 1.6, 0.1, 18), "#f0dca0", [x, 0.06, z], [0, 0, 0], [1.15, 1, 0.9]), part(cyl(k, k, 0.12, 18), "#4f9fdc", [x, 0.12, z], [0, 0, 0], [1.15, 1, 0.9], KIND.water));
-    g.push(part(cone(1.1, 2.2, 3), "#ffffff", [x + 3, 1.7, z], [0, 0.6, 0], [1, 1, 0.2]), part(box(2.4, 0.5, 1), "#c26a3f", [x + 3, 0.4, z], [0, 0.6, 0]));
-  });
-  // Mountains with snow.
-  [[-50, -46, 15, 24], [-34, -56, 11, 17], [-62, -30, 10, 15], [20, 62, 12, 18], [34, 70, 9, 13]].forEach(([x, z, k, h], i) => {
-    PEAKS.push({ x, z, r: k, h });
-    g.push(part(cone(k, h, 7), ["#8f86b8", "#9a90c2"][i % 2], [x, h / 2, z], [0, i, 0]), part(cone(k * 0.36, h * 0.36, 7), "#ffffff", [x, h * 0.83, z], [0, i, 0]));
-  });
-  // The castle, awake: banners and light in every window.
-  const [cx, cz] = [0, -20];
-  PEAKS.push({ x: cx, z: cz, r: 13, h: 15 });
-  g.push(part(cyl(13, 16, 3, 12), "#6fae66", [cx, 1.5, cz]), part(box(12, 5, 10), "#b9a8dc", [cx, 5.2, cz]));
-  [[-6, -5], [6, -5], [-6, 5], [6, 5]].forEach(([x, z], i) => {
-    g.push(part(cyl(1.9, 2.1, 9, 10), "#cbbcea", [cx + x, 7, cz + z]), part(cone(2.6, 4, 10), ["#e8744f", "#5b9cf0", "#ffc93c", "#d066c8"][i], [cx + x, 13.4, cz + z]), part(box(1.8, 0.8, 0.1), "#ffc93c", [cx + x + 0.9, 16, cz + z]));
-    lights.push(part(box(0.8, 1.2, 0.2), "#ffe9a0", [cx + x, 8, cz + z + 1.95]));
-  });
-  g.push(part(cyl(2.6, 2.8, 12, 12), "#d8cbf2", [cx, 9, cz - 1]), part(cone(3.4, 5, 12), "#8a6be0", [cx, 17.4, cz - 1]), part(cyl(1.4, 1.4, 0.3, 12), "#7a4b2e", [cx, 4.6, cz + 5], [PI / 2, 0, 0], [1, 1, 1.5]));
-  [-3, 3].forEach((x) => lights.push(part(box(0.9, 1.3, 0.2), "#ffe9a0", [cx + x, 5.8, cz + 5.02])));
-  // A road, fields and three villages.
-  for (let z = -4; z < T / 2 - 1; z += 4) g.push(part(box(3, 0.1, 4.2), "#e8d3a0", [Math.sin(z * 0.08) * 5, 0.08, z]));
-  [[24, 14], [-20, 44], [62, 2]].forEach(([x, z], v) => {
-    for (let i = 0; i < 4; i++) g.push(part(box(7, 0.08, 5), ["#e6d06a", "#a4d468", "#d8a85a", "#8fcf7a"][(i + v) % 4], [x - 10 + (i % 2) * 7.4, 0.07, z + 7 + (i >> 1) * 5.4]));
-    for (let i = 0; i < 6; i++) {
-      const [hx, hz] = [x + (i % 3) * 5 - 4 + r.next() * 2, z - (i >> 1) * 2.6 + r.next()];
-      const a = r.next() * 0.8 - 0.4;
-      g.push(part(box(2.6, 2, 2.2), ["#fff0d6", "#ffe0c8", "#e8f0ff"][i % 3], [hx, 1, hz], [0, a, 0]), part(cone(2.2, 1.7, 4), ["#d8573f", "#5b78c8", "#c2603a"][(i + v) % 3], [hx, 2.8, hz], [0, a + PI / 4, 0]));
-      lights.push(part(box(0.5, 0.6, 0.1), "#ffe9a0", [hx + Math.sin(a) * 1.12, 1.1, hz + Math.cos(a) * 1.12], [0, a, 0]));
-    }
-  });
-  // Woods.
-  for (let i = 0; i < 230; i++) {
-    const x = (r.next() - 0.5) * T;
-    const z = (r.next() - 0.5) * T;
-    const wet = lakes.some(([a, b, k]) => Math.hypot((x - a) / 1.15, (z - b) / 0.9) < k + 3);
-    if (wet || near(x, z, 2) || Math.abs(x) < 8 || (Math.abs(x - 20) < 15 && Math.abs(z - 16) < 12) || (Math.abs(x + 23) < 14 && Math.abs(z - 46) < 13) || (Math.abs(x - 58) < 15 && Math.abs(z - 4) < 13)) continue;
-    const s = 0.8 + r.next() * 0.9;
-    if (i % 3) g.push(...[0, 1].map((j) => fadeDown(part(new THREE.ConeGeometry((1.6 - j * 0.5) * s, 2.9 * s, 8), i % 2 ? "#3f9a5c" : "#338a58", [x, (2 + j * 1.5) * s, z]), 0.55)));
-    else g.push(part(cyl(0.25 * s, 0.35 * s, 1.6 * s, 4), "#8a5a34", [x, 0.8 * s, z]), fadeDown(part(new THREE.IcosahedronGeometry(1.5 * s, 1), ["#58b060", "#f0a0b8", "#7cc45a"][i % 9 === 0 ? 1 : i % 2 ? 0 : 2], [x, 2.5 * s, z], [0, 0, 0], 1, KIND.soft), 0.55));
-  }
-  return { land: mesh(g, { cast: false, receive: false }).geometry, lights: glowing(lights).geometry };
-}
-const ground = (x, z) => {
-  let h = 0;
-  for (const p of PEAKS) {
-    const d = Math.hypot(wrap(x - p.x), wrap(z - p.z));
-    const k = Math.max(0, Math.min(1, 1 - (d - p.r) / 26));
-    h = Math.max(h, p.h * k * k * (3 - 2 * k));
-  }
-  return h;
-};
 
 // Deep blue above, warm mist at the horizon. It hangs still behind everything.
 function sky() {
@@ -111,29 +39,39 @@ export class Flight {
     this.scene = new THREE.Scene();
     this.scene.background = sky();
     this.mirror = 0.45;
-    this.scene.fog = new THREE.Fog(SKY, 45, 150);
+    this.scene.fog = new THREE.Fog(SKY, 48, 142);
     this.targets = [];
     this.busy = false;
     this.scene.add(new THREE.HemisphereLight("#dcecff", "#8fae7a", 1.5));
     const sun = new THREE.DirectionalLight("#ffe2b0", 2.9);
     sun.position.set(-20, 40, 25);
     this.scene.add(sun);
-    PEAKS.length = 0;
-    const { land, lights } = kingdom();
-    const solid = mesh(land, { cast: false, receive: false }).material;
+    const { fields, lights, sails } = kingdom();
+    const solid = mesh(sails).material;
     const bright = glowing([part(box(1, 1, 1), "#fff")]).material;
-    this.tiles = [];
+    this.chunks = [];
+    this.sails = [];
+    const hang = (geo, mat, x, z) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, 0, z);
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      this.scene.add(m);
+      return m;
+    };
     for (let i = -1; i <= 1; i++)
       for (let k = -1; k <= 1; k++) {
-        const g = new THREE.Group();
-        g.add(new THREE.Mesh(land, solid), new THREE.Mesh(lights, bright));
-        g.position.set(i * T, 0, k * T);
-        this.tiles.push(g);
-        this.scene.add(g);
+        for (const f of fields) this.chunks.push(hang(f, solid, i * T, k * T));
+        this.chunks.push(hang(lights, bright, i * T, k * T));
+        for (const [x, y, z, turn] of SAILS) {
+          const m = hang(sails, solid, i * T + x, k * T + z);
+          m.position.y = y;
+          m.rotation.set(0, turn, 0, "YXZ");
+          this.sails.push(m);
+        }
       }
     // Clouds and stars hang in the air and wrap round him.
     const r = rng(5);
-    const puff = mesh([[0, 0, 0, 3], [2.6, -0.4, 0.4, 2.2], [-2.7, -0.3, 0.2, 2.3], [0.8, 0.9, -0.5, 2]].map(([x, y, z, s]) => part(ico(s, 1), "#ffffff", [x, y, z], [0, 0, 0], [1.2, 0.62, 1]))).geometry;
+    const puff = merge([[0, 0, 0, 3.2], [2.9, -0.5, 0.4, 2.1], [-3, -0.4, 0.2, 2.3], [0.9, 1, -0.6, 2.1]].map(([x, y, z, s], i) => lump(s, "#ffffff", { seed: i, at: [x, y, z], squash: 0.62, rough: 0.2, fine: 1.6, detail: 2, foot: 0.86, deep: 0.04 })));
     const put = (geo, mat, n, low, high) => {
       const m = new THREE.InstancedMesh(geo, mat, n);
       m.frustumCulled = false;
@@ -160,8 +98,8 @@ export class Flight {
     this.sparkle = halo("#fff2a0", 6, 0);
     this.scene.add(this.sparkle);
     // His shadow on the land below: it shows how high he is.
-    this.shade = new THREE.Mesh(new THREE.CircleGeometry(4.6, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: "#1f4a3a", transparent: true, opacity: 0.22, depthWrite: false }));
-    this.shade.scale.z = 0.7;
+    this.shade = new THREE.Mesh(new THREE.RingGeometry(0.01, 4.4, 20, 3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: "#1f4a3a", transparent: true, opacity: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+    this.shade.frustumCulled = false;
     this.scene.add(this.shade);
     this.yaw = PI; // towards the castle
     this.want = { x: 0, y: 0 };
@@ -199,14 +137,26 @@ export class Flight {
     this.craft.position.copy(pos);
     this.craft.position.y += Math.sin(t * 1.7) * (calm ? 0.05 : 0.25);
     this.craft.rotation.set(-now.y * 0.25, this.yaw, now.x * (calm ? 0.08 : 0.42), "YXZ");
-    this.shade.position.set(pos.x + 4, 0.3, pos.z - 5);
-    this.shade.visible = ground(pos.x + 4, pos.z - 5) < 0.6;
+    // What the mist hides is not drawn at all.
+    for (const m of this.chunks) {
+      const { center, radius } = m.geometry.boundingSphere;
+      m.visible = Math.hypot(m.position.x + center.x - pos.x, m.position.z + center.z - pos.z) < 130 + radius * 0.6;
+    }
+    this.shadow(pos.x + 4, pos.z - 5);
+    this.sails.forEach((m) => (m.rotation.z = t * (calm ? 0.25 : 0.7)));
     this.dragon.tick(dt, calm ? t * 0.6 : t, now.x);
     this.hero.tick(dt, t);
     this.pal.tick(dt, t);
     this.hang(this.clouds, t, false);
     this.hang(this.stars, t, true);
     this.sparkle.material.opacity = Math.max(0, this.sparkle.material.opacity - dt * 1.5);
+  }
+  // The shadow lies on the hills: every point of it has the height of the land there.
+  shadow(x, z) {
+    const a = this.shade.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) a.setY(i, land(x + a.getX(i), z + a.getZ(i)) + 0.2);
+    a.needsUpdate = true;
+    this.shade.position.set(x, 0, z);
   }
   hang(m, t, ring) {
     const o = (this.dummy ||= new THREE.Object3D());
