@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { Table, digits, total, check, nextMove, level, VALUE } from "../puzzles/vault.js";
 import { Hero, Hatchling } from "../js/actors.js";
+import { figure } from "../js/models.js";
 import { landscape, tween, wait, ease, lights, reduced } from "../js/engine.js";
 import { dressing, moonlight, motes, mesh, glowing, part, merge, halo, box, block, cyl, cone, ico, tor, star, sign, plate, FONT, floorTiles, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
 import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
@@ -98,28 +99,15 @@ function drumTexture() {
   return t;
 }
 
+// The stone dragon that weighs the treasure (tools/models/guardian.py).
 function dragonStatue() {
-  const c = "#9d93bd";
-  const c2 = "#857ba8";
-  const l = [
-    part(ico(1, 1), c, [0, 0.45, -0.75], [0, 0, 0], [1.9, 0.85, 0.8]), // back
-    part(ico(1, 2), c, [0, 1.25, 0], [0, 0, 0], [1.15, 0.92, 0.95]), // head
-    part(ico(0.7, 2), "#b1a8cf", [0, 0.95, 0.72], [0, 0, 0], [1.2, 0.72, 0.9]),
-    part(ico(0.08, 1), "#5a5080", [-0.26, 1.2, 1.25]),
-    part(ico(0.08, 1), "#5a5080", [0.26, 1.2, 1.25]),
-    part(cone(0.24, 0.95, 6), "#e8dcc0", [-0.75, 2.2, -0.25], [-0.35, 0, 0.35]),
-    part(cone(0.24, 0.95, 6), "#e8dcc0", [0.75, 2.2, -0.25], [-0.35, 0, -0.35]),
-    part(ico(0.4, 1), c2, [-1.75, 0.3, 0.45], [0, 0, 0], [1, 0.75, 1.3]),
-    part(ico(0.4, 1), c2, [1.75, 0.3, 0.45], [0, 0, 0], [1, 0.75, 1.3]),
-  ];
-  for (let i = 0; i < 4; i++) l.push(part(cone(0.2, 0.5, 4), c2, [0, 2.05 - i * 0.3, -0.35 - i * 0.3], [-0.4, 0, 0]));
+  const f = figure("guardian");
   const g = new THREE.Group();
-  g.add(mesh(l));
-  const lid = (s, flip) => part(tor(0.17, 0.045, 5, 12, PI), "#4a3f72", [s * 0.45, 1.5, 0.78], [-0.3, s * 0.25, flip ? PI : 0]);
-  g.asleep = mesh([lid(-1, true), lid(1, true)], { cast: false });
-  g.happy = glowing([-1, 1].map((s) => part(tor(0.17, 0.055, 5, 12, PI), "#ffe08a", [s * 0.45, 1.44, 0.8], [-0.3, s * 0.25, 0])));
+  const line = (points, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 16, r, 6).toNonIndexed();
+  g.asleep = mesh(f.info.asleep.map((p) => part(line(p, 0.032), "#4a3f72")), { cast: false });
+  g.happy = glowing(f.info.happy.map((p) => part(line(p, 0.045), "#ffe08a")));
   g.happy.visible = false;
-  g.add(g.asleep, g.happy);
+  g.add(f.mesh, g.asleep, g.happy);
   g.smile = (on) => {
     g.happy.visible = on;
     g.asleep.visible = !on;
@@ -765,6 +753,7 @@ export class Vault {
     const result = this.session.solved();
     sfx.right();
     this.statue.smile(true);
+    this.hero.play();
     this.pal.play("happy");
     this.puff(this.wheel.position.clone().setY(1), 20);
     tween(0.9, (k) => (this.wheel.halo.material.opacity = Math.sin(k * PI) * 0.8), this);
@@ -795,6 +784,7 @@ export class Vault {
     this.pal.place(d.x + 1.2, d.z + 4.2, PI);
     this.hero.path = [{ x: d.x, z: d.z + 0.8 }];
     this.pal.path = [{ x: d.x + 0.5, z: d.z + 1.4 }];
+    this.hero.play();
     this.pal.play("happy");
     await wait(1.4);
     if (!this.gone) this.on.done(result);

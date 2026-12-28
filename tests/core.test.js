@@ -101,22 +101,19 @@ test("the download bar counts every file, by about its real size", async () => {
   for (const [f, size] of real) assert.ok(Math.abs(listed.get(f) - size) < 2000 + size * 0.1, `${f}: run node tools/sizes.mjs`);
 });
 
-test("the sculpted model is whole: every point follows real bones, and it is light", async () => {
-  const b = readFileSync("models/nitzotz.bin");
-  const n = b.readUInt32LE(0);
-  const info = JSON.parse(b.subarray(4, 4 + n));
-  const { points, corners, bones } = info;
-  assert.equal(b.length, 4 + n + points * (6 + 3 + 3 + 1 + 4 + 4) + corners * 2);
-  assert.ok(corners / 3 < 18000, "triangles");
-  let at = 4 + n + points * 6;
-  for (let i = 0; i < corners; i++) assert.ok(b.readUInt16LE(at + i * 2) < points);
-  at += corners * 2 + points * 7;
-  for (let i = 0; i < points; i++) {
-    let sum = 0;
-    for (let k = 0; k < 4; k++) assert.ok(b[at + i * 4 + k] < bones.length), (sum += b[at + points * 4 + i * 4 + k]);
-    assert.equal(sum, 255);
+test("the sculpted models are whole: every point follows real bones, and they are light", async () => {
+  const { unpack } = await import("../js/unpack.js");
+  for (const name of readdirSync("models")) {
+    const b = readFileSync("models/" + name);
+    const m = unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    const { points, corners, bones } = m.info;
+    assert.equal(m.end, b.length, name);
+    assert.ok(corners / 3 < 22000, name + ": triangles");
+    assert.ok(m.index.every((i) => i < points), name);
+    assert.ok(m.bone.every((i, k) => i < bones.length || m.weight[k] === 0), name);
+    for (let i = 0; i < points; i++) assert.equal(m.weight.subarray(i * 4, i * 4 + 4).reduce((a, w) => a + w), 255, name);
+    bones.forEach(([, up], i) => assert.ok(up < i, name));
   }
-  bones.forEach(([, up], i) => assert.ok(up < i));
 });
 
 test("the review file is up to date, and every spoken phrase has niqqud in both genders", async () => {

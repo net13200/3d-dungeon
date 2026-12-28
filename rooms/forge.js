@@ -205,6 +205,7 @@ export class Forge extends Room {
     tween(0.9, (k) => (this.glow.material.opacity = Math.sin(k * PI) * 0.9), this);
     this.fly(o, top.clone().add(v3(0, 0.5, 0.6)), { dur: 0.7, arc: 1.2, scale: 1.7 });
     tween(2.6, (k) => (o.rotation.y = Math.sin(k * PI * 2) * 0.7), this);
+    this.hero.play();
     this.pal.play("happy");
     await this.speak("praise" + Math.floor(Math.random() * 4), say("w." + this.p.w, this.x.n + ":"), say("sp." + this.p.w, letters(this.p.w) + ".", [...this.p.w].join(" ") + "."));
     if (this.gone) return;

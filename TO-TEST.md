@@ -11,7 +11,10 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 - [ ] **Not too dark or too busy** with the screen at normal brightness? Are stones, letters and signs still the first thing one sees?
 - [ ] **The new Nitzotz**, sculpted in one piece: walking, jumping for joy, yawning, blinking, and with the hat, the necklace and the firefly on. Still as smooth on your phone?
 - [ ] **The download bar** ("הטירה בדרך…") on a slow first visit. With a good connection it never shows.
-- [ ] **The new face** of the explorer.
+- [ ] **The new explorer**: walking with bent knees, looking around when he stands still, a cape and a crown once they are won, both arms up after a success.
+- [ ] **The new great dragon**: curled up asleep, waking with a big yawn, and in the air with the two friends on his back.
+- [ ] **The new mice, stone guardian and forge animals** (frog, crocodile, rabbit, cat, baby).
+- [ ] The face of the explorer.
 
 - [ ] **The new icon** (Nitzotz in the castle gate). A phone keeps the old one until the game is added to the home screen again.
 - [ ] **The SugiGames trailer** now stops at this game, and its card there has a "▶ Watch" clip.

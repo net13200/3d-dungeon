@@ -151,8 +151,9 @@ export class Flight {
     this.craft.add(this.dragon.group);
     this.hero = new Hero();
     this.pal = new Hatchling();
-    this.hero.group.position.set(0, 1.62, 0.25);
-    this.pal.group.position.set(0, 1.55, -0.75);
+    this.hero.sitting = true;
+    this.hero.group.position.set(0, 1.72, 0.3);
+    this.pal.group.position.set(0, 1.98, -0.72);
     for (const a of [this.hero, this.pal]) this.dragon.body.add(a.group);
     this.hero.light.removeFromParent();
     this.scene.add(this.craft);
@@ -222,6 +223,7 @@ export class Flight {
         p.off = t + 25;
         this.met++;
         sfx.fuse();
+        this.hero.play();
         this.pal.play("happy");
         this.sparkle.position.set(x, y, z);
         this.sparkle.material.opacity = 0.9;

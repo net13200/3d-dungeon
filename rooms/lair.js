@@ -61,8 +61,8 @@ export class Lair extends Walk {
     this.motes = motes(34, [0, 0.8, -2, 16, 5, 12], "#ffe2a8", 0.2);
     this.scene.add(this.motes);
     this.dragon = new GreatDragon();
-    this.dragon.group.position.set(0, 0.3, -4);
-    this.dragon.group.scale.setScalar(1.35);
+    this.dragon.group.position.set(-0.5, 0.32, -4.7);
+    this.dragon.group.scale.setScalar(1.12);
     this.dragon.up = awake ? 1 : 0;
     this.scene.add(this.dragon.group);
     this.targets.push({ id: "dragon", pos: new THREE.Vector3(0, 1.6, -3.4), size: new THREE.Vector3(5, 3.4, 4.4), tap: () => this.walk(0, -1, () => ((this.hero.face = PI), on.dragon())) });
@@ -92,6 +92,7 @@ export class Lair extends Walk {
     await tween(2.4, (k) => (this.dragon.up = ease(k)), this);
     sfx.yawn();
     await tween(2.2, (k) => (this.dragon.yawn = Math.sin(k * PI)), this);
+    this.hero.play();
     this.pal.play("happy");
   }
   frame() {

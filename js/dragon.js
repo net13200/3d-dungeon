@@ -1,131 +1,77 @@
 /* The great dragon: round, violet and friendly, a grown-up Nitzotz. It sleeps
  * curled up, wakes with a yawn, and carries the two friends over the kingdom.
- * It faces +z. */
+ * It faces +z. The body is sculpted (tools/models/dragon.py) and stands on its feet;
+ * every movement is worked out here. */
 import * as THREE from "three";
-import { soft, part, mesh, halo, cyl, cone, ico, tor } from "./kit.js";
+import { figure } from "./models.js";
 
 const PI = Math.PI;
-const SKIN = "#7d5fe0";
-const DEEP = "#6247c4";
-const BELLY = "#ffd9a0";
-const WARM = "#ff9f5c";
-
-function wing(s) {
-  const pts = [[0, 0], [2.4, 1.1], [4.6, 0.7], [4, -0.7], [2.9, -0.5], [2.1, -1.4], [1.3, -0.8], [0, -1.3]];
-  const pos = [];
-  for (let i = 1; i < pts.length - 1; i++)
-    for (const [a, b, c] of [[0, i, i + 1], [0, i + 1, i]]) for (const k of [a, b, c]) pos.push(s * pts[k][0], Math.sin(pts[k][0] * 0.7) * 0.25, pts[k][1]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  // An arm to the wrist, and fingers from there to every point of the skin.
-  const lift = (x) => Math.sin(x * 0.7) * 0.25 + 0.03;
-  const bone = ([a, b], [c, d], r) => {
-    const from = new THREE.Vector3(s * a, lift(a), b);
-    const to = new THREE.Vector3(s * c, lift(c), d);
-    const way = to.clone().sub(from);
-    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.clone().normalize()));
-    return part(cyl(r * 0.45, r, way.length(), 8), DEEP, from.add(to).multiplyScalar(0.5).toArray(), [e.x, e.y, e.z]);
-  };
-  const wrist = pts[1];
-  return mesh(soft([part(g, "#ffb36b"), bone(pts[0], wrist, 0.17), part(ico(0.13, 1), DEEP, [s * wrist[0], lift(wrist[0]), wrist[1]]), ...[2, 3, 5].map((i) => bone(wrist, pts[i], 0.1))]));
-}
+const down = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0.95, 0.16, "YXZ")); // how the head rests on the floor
+const q = new THREE.Quaternion();
+const mix = (a, b, k) => a + (b - a) * k;
 
 export class GreatDragon {
   constructor() {
     this.group = new THREE.Group();
     this.body = new THREE.Group();
     this.group.add(this.body);
-    const spikes = [0, 1, 2, 3].map((i) => part(cone(0.22, 0.56, 8), WARM, [0, 1.62 - Math.abs(i - 1) * 0.14, 0.9 - i * 0.75], [-0.35, 0, 0]));
-    this.body.add(
-      mesh(soft([
-        part(ico(1.3, 2), SKIN, [0, 0.75, 0], [0, 0, 0], [1, 0.82, 1.45]),
-        part(ico(1.2, 2), BELLY, [0, 0.52, 0.18], [0, 0, 0], [0.88, 0.7, 1.4]),
-        ...spikes,
-        // Freckles over the back, and folds across the belly.
-        ...Array.from({ length: 26 }, (_, i) => {
-          const a = ((i % 13) - 6) * 0.2 + (i % 2 ? 0.1 : -0.06);
-          const b = -1.1 + ((i * 7) % 26) * 0.088;
-          return part(ico(0.13 + (i % 3) * 0.05), "#9d85f2", [Math.sin(a) * Math.cos(b) * 1.27, 0.75 + Math.cos(a) * Math.cos(b) * 1.03, Math.sin(b) * 1.84], [0, 0, -a], [1, 0.25, 1]);
-        }),
-        ...[-1, 1].flatMap((s) => [part(ico(0.48, 1), DEEP, [s * 1.02, 0.2, 1], [0, 0, 0], [0.8, 0.7, 1.3]), part(ico(0.55, 1), DEEP, [s * 1.02, 0.24, -0.9], [0, 0, 0], [0.85, 0.8, 1.3])]),
-      ]))
-    );
-    // Tail and neck are chains, so they can curl.
-    const chain = (at, list, tip) => {
-      let parent = this.body;
-      const out = [];
-      list.forEach(([len, r], i) => {
-        const g = new THREE.Group();
-        g.position.set(...(i ? [0, 0, list[i - 1][0]] : at));
-        g.add(mesh(soft([part(ico(r, 1), SKIN, [0, 0, len * 0.5], [0, 0, 0], [1, 1, (len / r) * 0.85])])));
-        parent.add(g);
-        out.push((parent = g));
-      });
-      parent.add(tip);
-      tip.position.z = list.at(-1)[0];
-      return out;
-    };
-    this.tail = chain([0, 0.6, -1.5], [[1, 0.62], [0.95, 0.46], [0.9, 0.33], [0.8, 0.22]], mesh(soft([part(cone(0.42, 0.8, 8), WARM, [0, 0, 0.35], [PI / 2, 0, 0], [1, 1, 0.45])])));
-    this.head = new THREE.Group();
-    this.neck = chain([0, 1.1, 1.35], [[0.75, 0.62], [0.7, 0.52]], this.head);
-    this.head.add(
-      mesh(soft([
-        part(ico(0.85, 2), SKIN, [0, 0.12, 0.45], [0, 0, 0], [1.05, 0.9, 1]),
-        part(ico(0.56, 2), "#9d85f2", [0, -0.08, 1.15], [0, 0, 0], [1.1, 0.72, 1]),
-        ...[-1, 1].flatMap((s) => [
-          part(ico(0.06, 1), "#3d2b73", [s * 0.2, 0.18, 1.62]),
-          part(cone(0.16, 0.75, 9), BELLY, [s * 0.42, 0.95, 0.05], [-0.5, 0, -s * 0.3]),
-          part(cone(0.22, 0.6, 8), DEEP, [s * 0.95, 0.35, 0], [0, 0, -s * 1.1]),
-          part(ico(0.13, 1), "#ff9db0", [s * 0.66, -0.08, 0.98]),
-        ]),
-        part(cone(0.16, 0.42, 8), WARM, [0, 0.95, 0.3], [-0.4, 0, 0]),
-      ]))
-    );
-    this.jaw = mesh(soft([part(ico(0.46, 2), "#9d85f2", [0, -0.1, 0.4], [0, 0, 0], [1.05, 0.35, 1.1]), part(ico(0.3, 1), "#ff8fa8", [0, 0.04, 0.42], [0, 0, 0], [1, 0.3, 1.1])]));
-    this.jaw.position.set(0, -0.28, 0.7);
-    this.head.add(this.jaw);
-    const eye = (s) => [part(ico(0.25, 2), "#ffffff", [s * 0.42, 0.38, 1.02]), part(ico(0.19, 2), "#ffb545", [s * 0.42, 0.395, 1.125]), part(ico(0.145, 2), "#2c1f55", [s * 0.42, 0.4, 1.205]), part(ico(0.055, 1), "#ffffff", [s * 0.37, 0.47, 1.33])];
-    const lid = (s) => part(tor(0.17, 0.04, 4, 10, PI), "#3d2b73", [s * 0.42, 0.42, 1.2], [-0.3, 0, PI]);
-    this.open = mesh(soft([eye(-1), eye(1)]), { cast: false });
-    this.shut = mesh(soft([lid(-1), lid(1)]), { cast: false });
-    this.head.add(this.open, this.shut);
-    this.wings = [-1, 1].map((s) => {
-      const w = wing(s);
-      w.position.set(s * 0.75, 1.35, 0.35);
-      this.body.add(w);
-      return w;
-    });
+    const f = figure("dragon");
+    this.bones = f.bones;
+    this.lidTurn = ((f.info.lidOpen - 34) * PI) / 180;
+    this.body.add(f.mesh);
+    for (const k in f.bones) if (/neck|tail/.test(k)) f.bones[k].rotation.order = "YXZ";
     this.up = 0; // 0 asleep, 1 awake
     this.yawn = 0;
     this.stir = 0;
     this.flying = false;
   }
   tick(dt, t, turn = 0) {
-    const u = this.up;
+    const n = this.bones;
     const f = this.flying;
+    const u = this.up;
+    const sleep = 1 - u;
     const breath = Math.sin(t * (f ? 2 : 1.3));
-    this.body.scale.set(1 + breath * 0.015, 1 + breath * 0.02, 1);
-    this.body.position.y = f ? 0 : 0.1 + u * 0.35;
     this.stir = Math.max(0, this.stir - dt * 0.5);
     const wag = Math.sin(t * 9) * this.stir * 0.3;
-    // Asleep the neck and tail curl round to the front; awake the head is high.
-    this.neck.forEach((n, i) => {
-      n.rotation.y = (1 - u) * 0.72 - turn * 0.25;
-      n.rotation.x = f ? -0.12 : (1 - u) * (i ? 0.12 : 0.42) - u * 0.6;
+    n.body.scale.set(1 + breath * 0.014, 1 + breath * 0.02, 1);
+    this.body.position.y = f ? -1.35 : sleep * -0.62;
+
+    // Asleep the neck and the tail curl round to the front; awake the head is high.
+    for (let i = 0; i < 3; i++) {
+      n["neck" + i].rotation.set(f ? 0.14 : sleep * [0.8, 0.3, 0.3][i] - u * [0.1, 0.06, 0][i], sleep * 0.34 - turn * 0.16 + (u ? Math.sin(t * 0.6) * 0.04 * u : 0), 0);
+    }
+    n.head.rotation.set((f ? -0.3 : u * -0.22 + Math.sin(t * 0.9) * 0.04 * u) - this.yawn * 0.35, -turn * 0.16, wag * 0.4 + Math.sin(t * 0.8) * 0.03 * u);
+    if (sleep > 0) {
+      q.set(0, 0, 0, 1);
+      for (let i = 0; i < 3; i++) q.multiply(n["neck" + i].quaternion);
+      n.head.quaternion.slerp(q.invert().multiply(down), sleep);
+    }
+    n.mouth.scale.set(0.8 + this.yawn * 0.2, Math.max(0.02, this.yawn * 1.25), 1);
+    n.mouth.visible = this.yawn > 0.03;
+    for (let i = 0; i < 5; i++) {
+      n["tail" + i].rotation.set(f ? 0.03 : sleep * [0.36, -0.04, -0.03, -0.02, 0][i], sleep * [-0.5, -0.72, -0.72, -0.66, -0.5][i] + Math.sin(t * 1.8 - i * 0.8) * (f ? 0.12 : 0.09 * u) + wag * (0.5 + i * 0.2) + turn * 0.14, 0);
+    }
+
+    // Lying down the legs fold under it, in the air they trail behind.
+    [["L", -1], ["R", 1]].forEach(([k, s], i) => {
+      const paddle = f ? Math.sin(t * 1.7 + i * 1.4) * 0.08 : 0;
+      n["front" + k].rotation.set(f ? 0.75 + paddle : sleep * -1.3, 0, sleep * s * 0.12);
+      n["paw" + k].rotation.x = f ? 0.5 : sleep * 1.3;
+      n["hind" + k].rotation.set(f ? 0.8 - paddle : sleep * -1.05, 0, sleep * s * 0.18);
+      n["foot" + k].rotation.x = f ? 0.55 : sleep * 1.05;
+      n["ear" + k].rotation.set(0, sleep * s * 0.35, s * (sleep * -0.35 + Math.sin(t * 1.3 + i) * 0.05));
+
+      // Wings: spread in the air, folded like a fan on the ground.
+      const fold = f ? 0 : 0.72 + sleep * 0.28;
+      const beat = f ? Math.sin(t * 3.4) * 0.42 + 0.1 : 0.12 - 0.42 * sleep + breath * 0.015;
+      const late = f ? Math.sin(t * 3.4 - 0.8) * 0.3 : -0.12 - 0.2 * sleep;
+      n["wing" + k].rotation.set(0, s * fold * 0.95, s * beat);
+      n["fore" + k].rotation.set(0, s * fold * -1.15, s * late);
+      [1.78, 1.22, 0.62].forEach((a, j) => n[`f${j}${k}`].rotation.set(0, s * fold * a, s * (f ? late * 0.7 : -0.1 * fold)));
+
+      const blink = t % 4.3 < 0.16 ? Math.sin(((t % 4.3) / 0.16) * PI) * 1.4 : 0;
+      const shut = Math.min(1, Math.max(blink, 1 - u * 1.6, this.yawn * 1.6 - 0.3, 0));
+      n["lid" + k].rotation.x = mix(0, this.lidTurn, shut);
     });
-    this.head.rotation.set((f ? 0.2 : (1 - u) * -0.5 + u * 1.05) - this.yawn * 0.5, (1 - u) * 0.35 - turn * 0.2, (1 - u) * -0.12 + wag * 0.4);
-    this.jaw.rotation.x = this.yawn * 0.75 + (u ? 0.06 : 0);
-    this.tail.forEach((n, i) => {
-      n.rotation.y = i ? (1 - u) * -0.75 + Math.sin(t * 1.8 - i * 0.8) * (f ? 0.14 : 0.1 * u) + wag + turn * 0.16 : PI - (1 - u) * 0.5;
-      n.rotation.x = f ? 0 : i ? -0.05 : 0.12;
-    });
-    const flap = f ? Math.sin(t * 3.4) * 0.42 + 0.12 : 0;
-    this.wings.forEach((w, i) => {
-      const s = i ? 1 : -1;
-      w.rotation.set(0, f ? 0 : s * (1.25 - u * 0.55), s * (f ? flap : 0.15 + u * 0.35 + breath * 0.02));
-      w.scale.setScalar(f ? 1.12 : 0.62 + u * 0.2);
-    });
-    this.open.visible = u > 0.5 && this.yawn < 0.4 && t % 4.3 > 0.14;
-    this.shut.visible = !this.open.visible;
   }
 }

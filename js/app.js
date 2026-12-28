@@ -84,6 +84,7 @@ async function hub(from = null, news = null) {
   const v = await go(() => makeHub(from), hubHud);
   if (!v) return;
   if (news) {
+    v.hero.play();
     v.pal.play("happy");
     if ((await speak(news)) && store.allScales() && !store.state.finale.awake) speak("fiOpen");
   } else speak("hubWhere");
@@ -133,6 +134,7 @@ async function hall(id, arrived = false) {
       store.log({ r: "sign", ch: "sign", lv: p.lv, k: p.key, first, shown: help >= 3, kinds: [] });
       store.save();
       audio.sfx.right();
+      v.hero.play();
       v.pal.play("happy");
       await v.open(i);
       if (here()) chamber(id, nextChamber(id));
@@ -285,7 +287,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("resize", () => engine.setInsets(ui.insets()));
 
-await loadModels(["nitzotz"]);
+await loadModels(["nitzotz", "explorer", "dragon", "mouse", "guardian", "frog", "crocodile", "rabbit", "cat", "baby"]);
 // Signs in the 3D world are drawn on canvases, so the font has to be there first.
 await Promise.race([Promise.all([document.fonts.load("800 20px 'Noto Sans Hebrew'", "אבג"), document.fonts.load("800 20px 'Noto Sans Hebrew'", "0123")]), new Promise((r) => setTimeout(r, 2500))]);
 begin();

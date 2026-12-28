@@ -187,6 +187,7 @@ export class Room {
     this.over = true;
     const result = this.session.solved();
     sfx.right();
+    this.hero.play();
     this.pal.play("happy");
     this.ring.visible = false;
     this.showGems(result.done);
@@ -213,6 +214,7 @@ export class Room {
     this.pal.place(d.x + 1.2, d.z + 4.2, PI);
     this.hero.path = [{ x: d.x, z: d.z + 0.8 }];
     this.pal.path = [{ x: d.x + 0.5, z: d.z + 1.4 }];
+    this.hero.play();
     this.pal.play("happy");
     await wait(1.3);
     if (!this.gone) this.on.done(result);

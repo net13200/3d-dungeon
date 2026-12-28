@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or phones keep the old version. */
-const CACHE = "dragon-dungeon-v9";
+const CACHE = "dragon-dungeon-v10";
 const SHELL = [
   "./",
   "index.html",
@@ -16,6 +16,17 @@ const SHELL = [
   "js/load.js",
   "js/match.js",
   "js/models.js",
+  "js/unpack.js",
+  "models/baby.bin.txt",
+  "models/cat.bin.txt",
+  "models/crocodile.bin.txt",
+  "models/dragon.bin.txt",
+  "models/explorer.bin.txt",
+  "models/frog.bin.txt",
+  "models/guardian.bin.txt",
+  "models/mouse.bin.txt",
+  "models/nitzotz.bin.txt",
+  "models/rabbit.bin.txt",
   "js/numbers.js",
   "js/path.js",
   "js/phrases.js",
@@ -55,7 +66,6 @@ const SHELL = [
   "rooms/statues.js",
   "rooms/vault.js",
   "rooms/walk.js",
-  "models/nitzotz.bin",
   "vendor/three/three.module.min.js",
   "vendor/three/BufferGeometryUtils.js",
   "icons/icon-192.png",

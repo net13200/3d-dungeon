@@ -1,6 +1,7 @@
 // The explorer, the hatchling and the castle's creatures. All original, all from code.
 import * as THREE from "three";
-import { soft, turned, cube, part, mesh, glowing, halo, box, block, cyl, cone, ico, tor } from "./kit.js";
+import { soft, turned, part, mesh, glowing, halo, cyl, cone, ico, tor } from "./kit.js";
+import { KIND } from "./surface.js";
 import { figure } from "./models.js";
 
 const PI = Math.PI;
@@ -55,101 +56,113 @@ class Walker {
   }
 }
 
+/* Bones move softly to where they are wanted, never in a jump. */
+const ease = (now, want, k) => {
+  for (const n in want) {
+    if (Array.isArray(want[n])) want[n].forEach((v, i) => (now[n][i] += (v - now[n][i]) * k));
+    else now[n] += (want[n] - now[n]) * k;
+  }
+};
+
+/* The explorer. The body is sculpted (tools/models/explorer.py). */
+const STAND = { armL: [0, 0, 0], armR: [-0.95, 0, 0], foreL: -0.15, foreR: -0.35, head: [0, 0, 0], chest: [0, 0, 0], leg: 0, foot: 0, apart: 0, mouth: 0 };
 export class Hero extends Walker {
   constructor() {
     super(5.2);
-    const skin = "#f2c09a";
-    const coat = "#2f8f83";
     this.body = new THREE.Group();
-    const hair = "#5b3420";
-    // The hat sits far back, so his face is seen from above.
-    const hat = (l) => l.map((g) => g.translate(0, -1.5, 0).rotateX(-0.42).translate(0, 1.55, -0.07));
-    this.body.add(
-      mesh(
-        soft([
-          part(turned([[0, 0.38, 0, -1], [0.38, 0.38, 0.3, -1], [0.4, 0.42, 1, 0.2], [0.33, 0.62, 1, 0.35], [0.27, 0.85, 1, 0.3], [0.2, 1.05, 1, 0.8], [0, 1.1, 0, 1]], 22), coat),
-          part(tor(0.385, 0.035, 8, 20), "#f4e3bd", [0, 0.43, 0], [PI / 2, 0, 0]),
-          part(tor(0.325, 0.04, 8, 20), "#7a4b2e", [0, 0.63, 0], [PI / 2, 0, 0]),
-          part(block(0.12, 0.1, 0.05, 0.02), "#ffc93c", [0, 0.63, 0.35]),
-          ...[0.78, 0.92].map((y) => part(ico(0.03), "#ffc93c", [0, y, 0.33 - (y - 0.7) * 0.25])),
-          part(block(0.4, 0.44, 0.24, 0.09), "#a8693c", [0, 0.82, -0.32]), // backpack
-          part(block(0.42, 0.16, 0.27, 0.06), "#8a5a34", [0, 0.99, -0.32]),
-          part(cyl(0.08, 0.08, 0.5, 10), "#e8d3a0", [0, 1.12, -0.32], [0, 0, PI / 2]), // a map on top
-          part(tor(0.17, 0.085, 10, 16), "#ffb547", [0, 1.05, 0], [PI / 2, 0, 0]), // scarf
-          part(block(0.13, 0.3, 0.07, 0.03), "#ff9f3f", [0.13, 0.9, 0.27], [-0.25, 0, 0.12]),
-          part(ico(0.37, 2), skin, [0, 1.36, 0.02], [0, 0, 0], [1, 0.95, 0.96]),
-          ...[-1, 1].flatMap((k) => [
-            part(ico(0.08), skin, [k * 0.36, 1.34, 0], [0, 0, 0], [0.6, 1, 0.9]),
-            part(ico(0.066), "#2f2148", [k * 0.13, 1.4, 0.335], [0, 0, 0], [0.85, 1.25, 0.6]),
-            part(ico(0.022), "#ffffff", [k * 0.13 + 0.02, 1.44, 0.375]),
-            part(ico(0.06), "#f5988a", [k * 0.23, 1.28, 0.27], [0, 0, 0], [1, 0.65, 0.5]),
-            part(tor(0.05, 0.013, 6, 8, PI), hair, [k * 0.13, 1.5, 0.33], [-0.3, 0, 0], [1.1, 0.5, 1]),
-            part(ico(0.13, 1), hair, [k * 0.27, 1.5, 0.06], [0, 0, 0], [0.7, 1.05, 1.1]),
-          ]),
-          part(ico(0.036), "#e8a47e", [0, 1.32, 0.38]),
-          part(tor(0.075, 0.017, 6, 10, PI), "#a3533f", [0, 1.265, 0.345], [0.2, 0, PI]),
-          ...[-0.17, 0, 0.16].map((x, i) => part(ico(0.13, 1), hair, [x, 1.63 - Math.abs(x) * 0.25, 0.23], [0, 0, x * 2], [1, 0.6, 0.75 + i * 0.05])),
-          part(ico(0.355, 1), hair, [0, 1.42, -0.06], [0, 0, 0], [1.02, 0.95, 0.95]),
-          ...hat([
-            part(turned([[0.2, 1.5, 0, -1], [0.46, 1.52, 0.3, -1], [0.5, 1.57, 1, 0.3], [0.46, 1.585, 0, 1], [0.3, 1.56, -0.4, 1], [0.29, 1.6, 1, 0.2], [0.27, 1.76, 1, 0.3], [0.2, 1.83, 0.6, 1], [0.08, 1.795, -0.3, 1], [0, 1.79, 0, 1]], 24), "#96602f"),
-            part(cyl(0.3, 0.305, 0.08, 14), "#ffb547", [0, 1.63, 0]),
-            part(cone(0.05, 0.34, 6), "#ff7f6b", [0.3, 1.78, -0.06], [-0.5, 0, -0.35]), // a feather
-          ]),
-        ])
-      )
-    );
-    if (has("stairs")) {
-      // A cape for the climber.
-      this.cape = mesh([part(cyl(0.2, 0.46, 0.95, 8), "#c23a5a", [0, -0.46, 0], [0, 0, 0], [1, 1, 0.34]), part(cyl(0.47, 0.48, 0.07, 8), "#ffd35c", [0, -0.9, 0], [0, 0, 0], [1, 1, 0.34])]);
-      this.cape.position.set(0, 1.08, -0.36);
-      this.body.add(this.cape);
+    const f = figure("explorer");
+    this.bones = f.bones;
+    this.lidTurn = ((f.info.lidOpen - 34) * PI) / 180;
+    this.body.add(f.mesh);
+    f.bones.cape0.scale.setScalar(has("stairs") ? 1 : 0); // a cape for the climber
+    if (has("statues")) {
+      // The crown sits on the hat, and leans back with it.
+      const spikes = Array.from({ length: 7 }, (_, i) => (i * 2 * PI) / 7);
+      f.hang("head", mesh(soft([part(turned([[0.225, 1.79, 0, -1], [0.262, 1.78, 0.6, -1], [0.268, 1.86, 1, 0], [0.24, 1.87, 0, 1], [0.225, 1.8, -1, 0]], 24), "#ffd35c", [0, 0, 0], [0, 0, 0], 1, KIND.metal), ...spikes.flatMap((a) => [part(cone(0.062, 0.17, 6), "#ffd35c", [Math.sin(a) * 0.252, 1.93, Math.cos(a) * 0.252], [0, 0, 0], 1, KIND.metal), part(ico(0.026, 1), "#fff0b0", [Math.sin(a) * 0.252, 2.02, Math.cos(a) * 0.252], [0, 0, 0], 1, KIND.metal), part(ico(0.026, 1), "#ff6f8f", [Math.sin(a + 0.45) * 0.266, 1.82, Math.cos(a + 0.45) * 0.266], [0, 0, 0], 1, KIND.gem)])]).map((g) => g.translate(0, -1.5, 0).rotateX(-0.42).translate(0, 1.55, -0.07))));
     }
-    if (has("statues")) this.body.add(mesh(hat([part(tor(0.24, 0.045, 5, 14), "#ffd35c", [0, 1.84, 0], [PI / 2, 0, 0]), ...[0, 1, 2, 3, 4].map((i) => part(cone(0.06, 0.2, 4), "#ffd35c", [Math.cos(i * 1.257) * 0.24, 1.93, Math.sin(i * 1.257) * 0.24]))])));
-    const leg = () => mesh(soft([part(cyl(0.11, 0.1, 0.36, 8), "#4a4470", [0, -0.16, 0]), part(cyl(0.12, 0.12, 0.12, 8), "#7d5238", [0, -0.28, 0]), part(ico(0.15, 1), "#7d5238", [0, -0.36, 0.06], [0, 0, 0], [0.85, 0.6, 1.3])]));
-    const arm = () => mesh(soft([part(cyl(0.08, 0.105, 0.42, 8), coat, [0, -0.18, 0]), part(tor(0.1, 0.03, 8, 12), "#f4e3bd", [0, -0.36, 0], [PI / 2, 0, 0]), part(ico(0.1, 1), skin, [0, -0.44, 0])]));
-    this.legs = [leg(), leg()];
-    this.arms = [arm(), arm()];
-    this.legs.forEach((l, i) => l.position.set(i ? 0.15 : -0.15, 0.44, 0));
-    this.arms.forEach((a, i) => a.position.set(i ? 0.3 : -0.3, 0.98, 0));
     this.lantern = new THREE.Group();
-    this.lantern.position.set(0, -0.5, 0.06);
-    this.arms[1].add(this.lantern);
-    this.body.add(...this.legs, ...this.arms);
+    this.lantern.position.set(0.345, 0.47, 0.115);
+    f.hang("foreR", this.lantern);
     this.group.add(this.body);
     this.light = new THREE.PointLight("#ffc070", 9, 7, 1.7);
     this.light.position.set(0.4, 1.3, 0.5);
     this.group.add(this.light);
     this.setLantern(has("vault"));
+    this.now = structuredClone(STAND);
+    this.sway = 0;
+    this.blink = 1.5;
+    this.act = 0;
+    this.sitting = false; // on the dragon's back
   }
   setLantern(golden) {
     this.lantern.clear();
-    const metal = golden ? "#ffc93c" : "#5a4a66";
+    const metal = golden ? "#ffc93c" : "#6a5878";
+    const posts = [0, 1, 2, 3].map((i) => part(cyl(0.012, 0.012, 0.22, 5), metal, [Math.cos(i * 1.571 + 0.78) * 0.125, -0.24, Math.sin(i * 1.571 + 0.78) * 0.125], [0, 0, 0], 1, KIND.metal));
     this.lantern.add(
-      mesh([
-        part(tor(0.08, 0.018, 4, 10), metal, [0, 0.02, 0]),
-        part(cone(golden ? 0.17 : 0.14, 0.12, 6), metal, [0, -0.09, 0]),
-        part(cyl(0.13, 0.15, 0.05, 6), metal, [0, -0.36, 0]),
-        ...(golden ? [part(ico(0.05, 0), "#ff6f8f", [0, 0, 0]), part(tor(0.13, 0.02, 4, 8), "#fff0b0", [0, -0.25, 0], [PI / 2, 0, 0])] : []),
-      ]),
-      glowing([part(cyl(0.1, 0.12, 0.2, 6), golden ? "#fff0a0" : "#ffcf70", [0, -0.24, 0])])
+      mesh(soft([
+        part(tor(0.075, 0.016, 6, 16), metal, [0, 0.0, 0], [0, PI / 2, 0], 1, KIND.metal),
+        part(turned([[0.02, -0.06, 0.4, 1], [0.07, -0.09, 0.7, 0.7], [0.15, -0.13, 0.5, 0.8], [0.155, -0.145, 1, 0], [0, -0.145, 0, -1]], 16), metal, [0, 0, 0], [0, 0, 0], 1, KIND.metal),
+        part(turned([[0, -0.335, 0, 1], [0.14, -0.335, 0.3, 1], [0.155, -0.36, 1, 0], [0.14, -0.39, 0.4, -1], [0, -0.39, 0, -1]], 16), metal, [0, 0, 0], [0, 0, 0], 1, KIND.metal),
+        ...posts,
+        ...(golden ? [part(ico(0.04, 2), "#ff6f8f", [0, -0.04, 0], [0, 0, 0], 1, KIND.gem), part(tor(0.128, 0.014, 5, 18), "#fff0b0", [0, -0.24, 0], [PI / 2, 0, 0], 1, KIND.metal)] : []),
+      ])),
+      glowing([part(turned([[0, -0.15, 0, 1], [0.08, -0.16, 0.7, 0.7], [0.11, -0.24, 1, 0], [0.09, -0.32, 0.7, -0.7], [0, -0.335, 0, -1]], 14), golden ? "#fff0a0" : "#ffcf70")])
     );
     const h = halo(golden ? "#ffe27a" : "#ffb860", golden ? 2.3 : 1.6, 0.6);
     h.position.y = -0.24;
     this.lantern.add(h);
   }
+  // happy: arms up and two little jumps
+  play() {
+    this.act = 1.2;
+  }
   tick(dt, t) {
     this.step(dt);
+    const n = this.bones;
     if (this.moving) this.phase += dt * 11;
-    const k = this.moving ? 1 : 0;
-    this.sway = (this.sway || 0) + (k - (this.sway || 0)) * Math.min(1, dt * 10);
-    const s = Math.sin(this.phase) * this.sway;
-    this.legs[0].rotation.x = s * 0.8;
-    this.legs[1].rotation.x = -s * 0.8;
-    this.arms[0].rotation.x = -s * 0.7;
-    this.arms[1].rotation.x = -0.9 + s * 0.15;
-    this.lantern.rotation.x = 0.9 - s * 0.15;
-    this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * this.sway + Math.sin(t * 2) * 0.008;
-    if (this.cape) this.cape.rotation.x = 0.12 + this.sway * 0.45 + Math.sin(t * 3) * 0.04;
+    this.sway += ((this.moving ? 1 : 0) - this.sway) * Math.min(1, dt * 10);
+    const g = this.sway;
+    const s = Math.sin(this.phase);
+    const c = Math.cos(this.phase);
+    const breath = Math.sin(t * 2);
+    const want = structuredClone(STAND);
+    // Standing, he looks around, and up at whoever plays.
+    want.head = [-0.1 + 0.05 * g + Math.sin(t * 0.8) * 0.03, Math.sin(t * 0.43) * Math.sin(t * 0.19) * 0.42 * (1 - g), Math.sin(t * 0.6) * 0.04];
+    want.chest = [0.07 * g, 0, 0];
+    if (this.sitting) Object.assign(want, { leg: -1.25, foot: 0.9, apart: 0.42, armL: [-0.75, 0, 0.1], armR: [-0.75, 0, -0.1], head: [-0.05, want.head[1] * 0.6, want.head[2]] });
+    let hop = 0;
+    if (this.act > 0) {
+      this.act = Math.max(0, this.act - dt);
+      hop = this.sitting ? 0 : Math.abs(Math.sin((1 - this.act / 1.2) * PI * 2)) * 0.32;
+      if (this.act > 0.15) Object.assign(want, { armL: [-2.5, 0, -0.35], armR: [-2.2, 0, 0.3], foreL: -0.2, foreR: -0.2, head: [-0.24, 0, 0], mouth: 1 });
+    }
+    const q = this.now;
+    ease(q, want, Math.min(1, dt * 11));
+    n.legL.rotation.set(q.leg + s * 0.72 * g, 0, -q.apart);
+    n.legR.rotation.set(q.leg - s * 0.72 * g, 0, q.apart);
+    // The knee bends while the leg swings forward.
+    n.footL.rotation.x = q.foot + Math.max(0, -c) * 0.85 * g;
+    n.footR.rotation.x = q.foot + Math.max(0, c) * 0.85 * g;
+    n.armL.rotation.set(q.armL[0] - s * 0.7 * g + breath * 0.02, 0, q.armL[2] - 0.04 - breath * 0.015);
+    n.armR.rotation.set(q.armR[0] + s * 0.13 * g, 0, q.armR[2] + 0.04);
+    n.foreL.rotation.x = q.foreL - 0.35 * g;
+    n.foreR.rotation.x = q.foreR;
+    // The lantern hangs straight down, and swings a little.
+    this.lantern.rotation.x = -n.armR.rotation.x - n.foreR.rotation.x - q.chest[0] + s * 0.14 * g + breath * 0.03;
+    n.chest.rotation.set(q.chest[0], s * 0.09 * g, 0);
+    n.chest.scale.setScalar(1 + breath * 0.008);
+    n.body.rotation.z = c * 0.03 * g;
+    n.head.rotation.set(q.head[0], q.head[1] - s * 0.05 * g, q.head[2]);
+    n.scarf.rotation.set(-0.35 * g - Math.abs(s) * 0.2 * g + Math.sin(t * 2.6) * 0.04, 0, Math.sin(t * 1.9) * 0.05 + s * 0.12 * g);
+    n.feather.rotation.set(-0.18 * g + Math.sin(t * 3.1) * 0.05, 0, 0);
+    n.cape0.rotation.x = 0.05 + g * 0.3 + Math.sin(t * 3) * 0.025;
+    n.cape1.rotation.x = (this.sitting ? 0.5 : 0.04) + g * (0.3 + Math.sin(t * 13) * 0.07) + Math.sin(t * 3 - 0.9) * 0.05;
+    n.mouth.scale.set(0.8 + q.mouth * 0.2, Math.max(0.02, q.mouth), 1);
+    n.mouth.visible = q.mouth > 0.04;
+    this.blink -= dt;
+    if (this.blink < 0) this.blink = 2 + Math.random() * 3.5;
+    n.lidL.rotation.x = n.lidR.rotation.x = this.blink < 0.16 ? Math.min(1, Math.sin((this.blink / 0.16) * PI) * 1.4) * this.lidTurn : 0;
+    this.body.position.y = Math.abs(c) * 0.06 * g + hop;
     this.light.intensity = 9 + Math.sin(t * 7) * 0.5;
   }
 }
@@ -228,12 +241,8 @@ export class Hatchling extends Walker {
       }
       if (k >= 1) this.act = null;
     }
-    const soft = Math.min(1, dt * 11);
     const q = this.now;
-    for (const k in want) {
-      if (Array.isArray(want[k])) want[k].forEach((v, i) => (q[k][i] += (v - q[k][i]) * soft));
-      else q[k] += (want[k] - q[k]) * soft;
-    }
+    ease(q, want, Math.min(1, dt * 11));
     this.blink -= dt;
     if (this.blink < 0) this.blink = 2 + Math.random() * 3;
     const lid = Math.max(q.lids, this.blink < 0.16 ? Math.sin((this.blink / 0.16) * PI) * 1.4 : 0);
@@ -267,29 +276,38 @@ export class Hatchling extends Walker {
   }
 }
 
-// A round golden mouse that moves in once the vault is awake.
+// A round mouse that moves in once its room is won, in the colour of the room.
 export class Mouse extends Walker {
   constructor(color = "#e8b45a") {
     super(1.8);
-    this.group.add(
-      mesh(soft([
-        part(ico(0.3, 2), color, [0, 0.28, 0], [0, 0, 0], [0.9, 0.85, 1.2]),
-        part(cyl(0.16, 0.16, 0.05, 10), color, [-0.18, 0.58, 0.12], [PI / 2, 0, 0]),
-        part(cyl(0.16, 0.16, 0.05, 10), color, [0.18, 0.58, 0.12], [PI / 2, 0, 0]),
-        part(cyl(0.1, 0.1, 0.06, 8), "#ffc2c8", [-0.18, 0.58, 0.13], [PI / 2, 0, 0]),
-        part(cyl(0.1, 0.1, 0.06, 8), "#ffc2c8", [0.18, 0.58, 0.13], [PI / 2, 0, 0]),
-        part(ico(0.04, 1), "#33264d", [-0.1, 0.36, 0.33]),
-        part(ico(0.04, 1), "#33264d", [0.1, 0.36, 0.33]),
-        part(ico(0.05, 1), "#ff8fa0", [0, 0.27, 0.38]),
-        part(cyl(0.02, 0.03, 0.55, 5), "#ffc2c8", [0, 0.2, -0.55], [1.3, 0, 0]),
-      ]))
-    );
+    const f = figure("mouse", color);
+    this.bones = f.bones;
+    this.lidTurn = ((f.info.lidOpen - 34) * PI) / 180;
+    this.group.add(f.mesh);
     this.wait = 1;
+    this.at = Math.random() * 9;
     this.group.scale.setScalar(1.5);
   }
   tick(dt, t, spots) {
     this.step(dt);
-    this.group.position.y = this.moving ? Math.abs(Math.sin(t * 14)) * 0.08 : 0;
+    const n = this.bones;
+    const g = this.moving ? 1 : 0;
+    const k = t + this.at; // everyone in his own time
+    const s = Math.sin(k * 14) * g;
+    this.group.position.y = Math.abs(s) * 0.08;
+    // It sniffs, looks around and rubs its hands.
+    const busy = (1 - g) * Math.max(0, Math.sin(k * 0.9));
+    n.head.rotation.set(-0.12 + Math.sin(k * 11) * 0.03 * busy, Math.sin(k * 0.7) * 0.35 * (1 - g), 0);
+    n.body.rotation.x = 0.12 * g;
+    n.footL.rotation.x = s * 0.7;
+    n.footR.rotation.x = -s * 0.7;
+    n.handL.rotation.set(-0.3 * busy + s * 0.5, 0.25 * busy, 0);
+    n.handR.rotation.set(-0.3 * busy - s * 0.5 + Math.sin(k * 11) * 0.1 * busy, -0.25 * busy, 0);
+    n.earL.rotation.z = Math.sin(k * 2.3) * 0.07;
+    n.earR.rotation.z = -n.earL.rotation.z;
+    for (let i = 0; i < 3; i++) n["tail" + i].rotation.y = Math.sin(k * (g ? 9 : 2) - i * 0.8) * (0.18 + i * 0.06);
+    const b = k % 3.7;
+    n.lidL.rotation.x = n.lidR.rotation.x = b < 0.15 ? Math.min(1, Math.sin((b / 0.15) * PI) * 1.4) * this.lidTurn : 0;
     if (!this.moving && (this.wait -= dt) < 0) {
       this.wait = 2 + Math.random() * 4;
       this.path = [spots[Math.floor(Math.random() * spots.length)]];

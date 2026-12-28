@@ -7,11 +7,11 @@ const root = join(import.meta.dirname, "..");
 const walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(`${d}/${f.name}`) : `${d}/${f.name}`));
 export const measure = () =>
   ["js", "puzzles", "rooms", "vendor", "fonts", "models"].flatMap(walk)
-    .filter((f) => /\.(js|woff2|bin)$/.test(f) && !/js\/(load|splash)\.js$/.test(f))
+    .filter((f) => /\.(js|woff2|bin\.txt)$/.test(f) && !/js\/(load|splash)\.js$/.test(f))
     .sort()
     .map((f) => {
       const b = readFileSync(join(root, f));
-      return [f, b.length, f.endsWith(".js") ? gzipSync(b).length : b.length];
+      return [f, b.length, f.endsWith(".woff2") ? b.length : gzipSync(b).length];
     });
 if (process.argv[1] === import.meta.filename) {
   const p = join(root, "js/load.js");
