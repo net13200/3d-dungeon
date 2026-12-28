@@ -69,6 +69,8 @@ It has its own four levels, matched separately from the arithmetic (`puzzles/sig
 | `js/phrases.js` | Everything spoken, one fixed key each; `RECORDINGS` replaces a phrase by a file in `audio/` |
 | `js/surface.js` | How things look in the light: one shader for stone, wood, metal, skin, crystal, paint and water, with torch light, reflections and a plain version for slow devices. Colours that a riddle asks about must use the kind `paint`, so lamps cannot change them |
 | `js/engine.js`, `js/kit.js`, `js/actors.js`, `js/dragon.js`, `js/things.js` | Camera, input, automatic quality; low-poly parts; characters and what they wear; the 28 things of the forge |
+| `js/models.js`, `models/`, `tools/models/` | Sculpted characters with bones. `nitzotz.py` sculpts Nitzotz (smooth volumes, made light by Blender) and writes `models/nitzotz.bin`; how to run it is at its top. `node tools/icon.mjs` draws the icons from it |
+| `js/load.js` | Gets all files at once and shows a bar on a slow first visit. After adding or changing files: `node tools/sizes.mjs` |
 | `sw.js` | Offline. **Raise `CACHE` at every release** |
 
 `js/numbers.js` and `js/splash.js` are copied from Math-kids2, and `js/audio.js` and the column method are adapted from it.

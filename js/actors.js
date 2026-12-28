@@ -1,6 +1,7 @@
 // The explorer, the hatchling and the castle's creatures. All original, all from code.
 import * as THREE from "three";
 import { soft, turned, cube, part, mesh, glowing, halo, box, block, cyl, cone, ico, tor } from "./kit.js";
+import { figure } from "./models.js";
 
 const PI = Math.PI;
 const turn = (from, to, k) => {
@@ -153,62 +154,22 @@ export class Hero extends Walker {
   }
 }
 
+/* Nitzotz. The body is sculpted (tools/models/nitzotz.py) and bends with its bones;
+ * every movement is worked out here. */
+const REST = { armL: [0, 0, 0], armR: [0, 0, 0], head: [0, 0, 0], chest: [0, 0, 0], wings: 0, spread: 0, mouth: 0, lids: 0, legs: 0 };
 export class Hatchling extends Walker {
   constructor() {
     super(5.6);
-    const c = "#8a6be0";
-    const c2 = "#6f51c9";
-    const be = "#ffd9a0";
     this.body = new THREE.Group();
-    this.body.add(
-      mesh(soft([
-        part(ico(0.34, 2), c, [0, 0.4, 0], [0, 0, 0], [1, 1.02, 0.95]),
-        part(ico(0.27, 2), be, [0, 0.36, 0.13], [0, 0, 0], [0.86, 0.95, 0.82]),
-        part(ico(0.36, 2), c, [0, 0.92, 0.08], [0, 0, 0], [1.08, 0.92, 0.95]), // head
-        part(ico(0.2, 2), "#a48aee", [0, 0.83, 0.35], [0, 0, 0], [1.1, 0.72, 0.8]), // snout
-        part(ico(0.026, 1), "#3d2b73", [-0.07, 0.88, 0.5]),
-        part(ico(0.026, 1), "#3d2b73", [0.07, 0.88, 0.5]),
-        part(tor(0.085, 0.013, 6, 12, PI * 0.8), "#3d2b73", [0, 0.842, 0.507], [0.1, 0, PI * 1.1]), // smile
-        part(cone(0.07, 0.24, 7), be, [-0.17, 1.27, 0], [-0.25, 0, 0.25]),
-        part(cone(0.07, 0.24, 7), be, [0.17, 1.27, 0], [-0.25, 0, -0.25]),
-        part(cone(0.08, 0.17, 7), "#ff9f5c", [0, 1.26, -0.12], [-0.5, 0, 0]),
-        part(cone(0.08, 0.17, 7), "#ff9f5c", [0, 1.0, -0.3], [-1.2, 0, 0]),
-        part(cone(0.08, 0.17, 7), "#ff9f5c", [0, 0.5, -0.36], [-1.4, 0, 0]),
-        part(ico(0.13, 1), c2, [-0.17, 0.1, 0.08], [0, 0, 0], [1, 0.75, 1.3]),
-        part(ico(0.13, 1), c2, [0.17, 0.1, 0.08], [0, 0, 0], [1, 0.75, 1.3]),
-        part(ico(0.075, 1), c2, [-0.3, 0.46, 0.18]),
-        part(ico(0.075, 1), c2, [0.3, 0.46, 0.18]),
-        part(ico(0.05, 1), "#ff9db0", [-0.27, 0.84, 0.3]),
-        part(ico(0.05, 1), "#ff9db0", [0.27, 0.84, 0.3]),
-        // Stripes on the belly, freckles on the back.
-        ...[0.24, 0.35, 0.46].map((y) => {
-          const r = 0.232 * Math.sqrt(1 - ((y - 0.36) / 0.2565) ** 2);
-          return part(tor(r, 0.01, 6, 12, PI * 0.8), "#e9b06c", [0, y, 0.13], [PI / 2, 0, 0.1 * PI], [1, 0.96, 1]);
-        }),
-        ...[[-0.2, 0.62, -0.22], [0.22, 0.55, -0.2], [0.13, 0.7, -0.26], [-0.2, 1.16, -0.1], [0.24, 1.12, -0.12]].map((q) => part(ico(0.055), "#a48aee", q)),
-      ]))
-    );
-    this.tail = mesh(soft([part(cone(0.15, 0.6, 9), c, [0, 0, -0.26], [-PI / 2, 0, 0]), part(cone(0.13, 0.24, 8), "#ff9f5c", [0, 0, -0.6], [-PI / 2, 0, 0], [1, 1, 0.5])]));
-    this.tail.position.set(0, 0.24, -0.22);
-    const wing = (s) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, s * 0.62, 0.34, -0.12, s * 0.42, -0.06, -0.1, 0, 0, 0, s * 0.42, -0.06, -0.1, s * 0.16, -0.2, -0.06], 3));
-      const back = g.clone();
-      back.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, s * 0.42, -0.06, -0.1, s * 0.62, 0.34, -0.12, 0, 0, 0, s * 0.16, -0.2, -0.06, s * 0.42, -0.06, -0.1], 3));
-      const m = mesh(soft([part(g, "#ffb36b"), part(back, "#ffb36b"), part(cyl(0.012, 0.03, 0.72, 7), c2, [s * 0.31, 0.17, -0.05], [-0.17, 0, -s * 1.07]), part(cyl(0.01, 0.022, 0.44, 7), c2, [s * 0.21, -0.03, -0.04], [-0.1, 0, -s * 1.72])]));
-      m.position.set(s * 0.22, 0.6, -0.18);
-      return m;
-    };
-    this.wings = [wing(-1), wing(1)];
-    // Big eyes with a golden ring, looking a little up.
-    const eye = (s) => [part(ico(0.135, 2), "#ffffff", [s * 0.17, 1.0, 0.31]), part(ico(0.098, 2), "#ffb545", [s * 0.163, 1.012, 0.372]), part(ico(0.074, 2), "#2c1f55", [s * 0.16, 1.015, 0.41]), part(ico(0.03, 1), "#ffffff", [s * 0.14 + 0.02, 1.055, 0.468]), part(ico(0.014, 1), "#ffffff", [s * 0.17 - 0.01, 0.985, 0.478])];
-    const lid = (s) => part(tor(0.075, 0.02, 4, 8, PI), "#3d2b73", [s * 0.17, 1.0, 0.41], [0, 0, PI]);
-    this.open = mesh([eye(-1), eye(1)], { cast: false });
-    this.shut = mesh([lid(-1), lid(1)], { cast: false });
-    this.shut.visible = false;
-    this.body.add(this.tail, ...this.wings, this.open, this.shut);
-    if (has("forge")) this.body.add(mesh([part(cone(0.24, 0.5, 8), "#ff8a5c", [0, 1.44, 0.02], [-0.12, 0, 0.12]), part(tor(0.23, 0.05, 5, 14), "#fff3d0", [0, 1.22, 0.04], [PI / 2, 0, 0]), part(ico(0.09, 1), "#fff3d0", [-0.04, 1.7, 0])]));
-    if (has("crystals")) this.body.add(glowing([part(ico(0.1, 0), "#e2a8ff", [0, 0.6, 0.4])]), mesh([part(tor(0.27, 0.03, 4, 14), "#ffd35c", [0, 0.64, 0.1], [PI / 2 + 0.35, 0, 0])]));
+    const f = figure("nitzotz");
+    this.bones = f.bones;
+    this.lidTurn = ((f.info.lidOpen - 34) * PI) / 180;
+    this.body.add(f.mesh);
+    if (has("forge")) f.hang("head", mesh([part(cone(0.24, 0.5, 8), "#ff8a5c", [0, 1.46, 0.03], [-0.12, 0, 0.12]), part(tor(0.23, 0.05, 5, 14), "#fff3d0", [0, 1.24, 0.05], [PI / 2, 0, 0]), part(ico(0.09, 1), "#fff3d0", [-0.04, 1.72, 0.01])]));
+    if (has("crystals")) {
+      f.hang("chest", glowing([part(ico(0.085, 0), "#e2a8ff", [0, 0.545, 0.29])]));
+      f.hang("chest", mesh([part(tor(0.215, 0.026, 4, 14), "#ffd35c", [0, 0.625, 0.075], [PI / 2 + 0.32, 0, 0])]));
+    }
     if (has("bridge")) {
       this.firefly = new THREE.Group();
       this.firefly.add(glowing([part(ico(0.07, 1), "#f4ff9a")]), halo("#d8f26b", 1.1, 0.8));
@@ -218,6 +179,8 @@ export class Hatchling extends Walker {
     this.group.add(this.body);
     this.act = null;
     this.blink = 2;
+    this.now = structuredClone(REST);
+    this.gait = 0;
   }
   // happy (jump and spin), tumble (falls over, gets up), point (bounces), yawn
   play(name) {
@@ -226,11 +189,21 @@ export class Hatchling extends Walker {
   tick(dt, t) {
     this.step(dt);
     const b = this.body;
+    const n = this.bones;
     if (this.moving) this.phase += dt * 9;
-    let y = this.moving ? Math.abs(Math.sin(this.phase)) * 0.22 : Math.sin(t * 2.4) * 0.015;
-    let flap = this.moving ? Math.sin(t * 24) * 0.6 : Math.sin(t * 2.4) * 0.12;
-    b.rotation.set(0, 0, this.moving ? Math.sin(this.phase) * 0.12 : 0);
-    let shut = false;
+    this.gait += ((this.moving ? 1 : 0) - this.gait) * Math.min(1, dt * 9);
+    const g = this.gait;
+    const s = Math.sin(this.phase);
+    const breath = Math.sin(t * 2.4);
+    let y = Math.abs(s) * 0.2 * g;
+    let flap = breath * 0.1 * (1 - g) + Math.sin(t * 24) * 0.55 * g;
+    // How the limbs would like to be; they get there softly.
+    const want = structuredClone(REST);
+    want.head = [Math.sin(t * 0.9) * 0.05 - 0.17, // looks up a little, as we see it from above
+      Math.sin(t * 0.55) * 0.22 * (1 - g), Math.sin(t * 0.7) * 0.06];
+    want.spread = 0.25 * g;
+    want.chest = [0.1 * g, 0, 0];
+    b.rotation.set(0, 0, s * 0.09 * g);
     if (this.act) {
       const a = this.act;
       a.t += dt;
@@ -238,30 +211,59 @@ export class Hatchling extends Walker {
       if (a.name === "happy") {
         y += Math.abs(Math.sin(k * PI * 2)) * 0.8;
         b.rotation.y = k * PI * 2;
-        flap = Math.sin(t * 30) * 0.8;
+        flap = Math.sin(t * 30) * 0.7;
+        if (k < 0.9) Object.assign(want, { armL: [-2.2, 0, -0.5], armR: [-2.2, 0, 0.5], head: [-0.3, 0, 0], mouth: 1, spread: 0.4, legs: 0.5 });
       } else if (a.name === "tumble") {
         const f = Math.sin(Math.min(1, k * 1.6) * PI * 0.5) - Math.max(0, (k - 0.7) / 0.3);
         b.rotation.x = f * 1.5;
-        y += f * 0.12;
-        shut = k > 0.15 && k < 0.7;
-        flap = Math.sin(t * 34) * 0.7;
-      } else if (a.name === "point") y += Math.abs(Math.sin(k * PI * 3)) * 0.35;
-      else if (a.name === "yawn") {
-        b.rotation.x = -Math.sin(k * PI) * 0.35;
-        shut = k > 0.15 && k < 0.9;
+        y += f * 0.3;
+        flap = Math.sin(t * 34) * 0.6;
+        if (k > 0.12 && k < 0.7) Object.assign(want, { lids: 1, armL: [-1.6, 0, -0.6], armR: [-1.6, 0, 0.6], legs: -0.7 });
+      } else if (a.name === "point") {
+        y += Math.abs(Math.sin(k * PI * 3)) * 0.3;
+        if (k < 0.85) Object.assign(want, { armR: [-1.5, 0.2, 0.2], mouth: 0.7, head: [-0.22, 0, 0.1] });
+      } else if (a.name === "yawn") {
+        b.rotation.x = -Math.sin(k * PI) * 0.12;
+        if (k > 0.1 && k < 0.85) Object.assign(want, { mouth: 1.15, lids: 1, head: [-0.42, 0, 0.08], chest: [-0.16, 0, 0], armL: [-1.1, 0, -1.1], armR: [-1.1, 0, 1.1], spread: 0.5 });
       }
       if (k >= 1) this.act = null;
     }
+    const soft = Math.min(1, dt * 11);
+    const q = this.now;
+    for (const k in want) {
+      if (Array.isArray(want[k])) want[k].forEach((v, i) => (q[k][i] += (v - q[k][i]) * soft));
+      else q[k] += (want[k] - q[k]) * soft;
+    }
     this.blink -= dt;
     if (this.blink < 0) this.blink = 2 + Math.random() * 3;
-    if (this.blink < 0.12) shut = true;
-    this.open.visible = !shut;
-    this.shut.visible = shut;
+    const lid = Math.max(q.lids, this.blink < 0.16 ? Math.sin((this.blink / 0.16) * PI) * 1.4 : 0);
+    n.lidL.rotation.x = n.lidR.rotation.x = Math.min(1, lid) * this.lidTurn;
+    n.mouth.scale.set(0.75 + q.mouth * 0.25, Math.max(0.02, q.mouth), 1);
+    n.mouth.position.z = n.mouth.userData.z ??= n.mouth.position.z;
+    n.mouth.position.z -= q.mouth < 0.05 ? 0.03 : 0;
+    // It lands softly: a little wider when low, a little taller in the air.
+    const press = 1 + (Math.abs(s) - 0.5) * 0.09 * g;
+    b.scale.set(0.95 / Math.sqrt(press), 0.95 * press, 0.95 / Math.sqrt(press));
+    n.chest.scale.setScalar(1 + breath * 0.012);
+    n.chest.rotation.set(...q.chest);
+    n.head.rotation.set(q.head[0] - 0.04 * g, q.head[1], q.head[2] - s * 0.05 * g);
+    n.armL.rotation.set(q.armL[0] + s * 0.6 * g + breath * 0.04, q.armL[1], q.armL[2]);
+    n.armR.rotation.set(q.armR[0] - s * 0.6 * g + breath * 0.04, q.armR[1], q.armR[2]);
+    n.legL.rotation.x = -s * 0.75 * g + q.legs;
+    n.legR.rotation.x = s * 0.75 * g + q.legs;
+    n.earL.rotation.z = Math.sin(t * 1.7) * 0.05 + g * Math.sin(this.phase * 2) * 0.16;
+    n.earR.rotation.z = -n.earL.rotation.z;
+    [["L", -1], ["R", 1]].forEach(([k, side]) => {
+      n["wing" + k].rotation.set(0, side * (0.12 - q.spread), side * flap);
+      n["tip" + k].rotation.set(0, side * (0.25 - q.spread * 0.6), side * flap * 0.6);
+    });
+    for (let i = 0; i < 4; i++) {
+      const v = n["tail" + i];
+      v.rotation.y = Math.sin(t * 3 - i * 0.7) * (0.12 + i * 0.05) * (1 + g * 0.5);
+      v.rotation.x = Math.sin(t * 1.5 - i * 0.6) * 0.04;
+    }
     b.position.y = y;
-    this.wings[0].rotation.z = -flap;
-    this.wings[1].rotation.z = flap;
     this.firefly?.position.set(Math.cos(t * 1.3) * 0.7, 1.5 + Math.sin(t * 2.1) * 0.2, Math.sin(t * 1.3) * 0.7);
-    this.tail.rotation.y = Math.sin(t * 3) * 0.35;
   }
 }
 

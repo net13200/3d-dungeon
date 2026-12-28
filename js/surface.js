@@ -103,6 +103,10 @@ const VERTEX = `
 vKind = kind;
 vSpot = position;
 vSide = normal;
+`;
+// Where a point really is, after its bones have moved it.
+const PLACE = `
+#include <skinning_vertex>
 vec4 place = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 place = instanceMatrix * place;
@@ -218,6 +222,7 @@ export function lit(opts = {}, kind = null) {
     const swap = (k, at, code) => (s[k] = s[k].replace(`#include <${at}>`, code));
     s.vertexShader = VERTEX_HEAD + s.vertexShader;
     swap("vertexShader", "begin_vertex", VERTEX);
+    swap("vertexShader", "skinning_vertex", PLACE);
     s.fragmentShader = s.fragmentShader.replace("void main() {", HEAD + "\nvoid main() {");
     swap("fragmentShader", "color_fragment", COLOR);
     swap("fragmentShader", "metalnessmap_fragment", ROUGH);

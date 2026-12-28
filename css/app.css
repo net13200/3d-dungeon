@@ -82,6 +82,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
 #splash-word.is-visible { opacity: 1; transform: translateY(0); }
+/* How much has arrived; only on a slow first visit. */
+#load { width: min(260px, 70vw); text-align: center; animation: load-in 0.4s ease; }
+#load .track { height: 14px; border-radius: 7px; background: rgba(90, 60, 130, 0.16); overflow: hidden; }
+#load-bar { display: block; height: 100%; width: 0; border-radius: 7px; background: linear-gradient(90deg, #ffb545, #8a6be0); transition: width 0.25s linear; margin-inline-start: 0; }
+#load p { margin: 8px 0 0; font: 700 17px "Noto Sans Hebrew", sans-serif; color: #4a3a78; }
+#load.is-stuck .track { display: none; }
+#load button { margin-top: 12px; padding: 12px 26px; border: 0; border-radius: 16px; font: 800 18px "Noto Sans Hebrew", sans-serif; color: #fff; background: #6f51c9; cursor: pointer; }
+@keyframes load-in { from { opacity: 0; } }
 
 /* ---------- The game ---------- */
 

@@ -19,6 +19,7 @@ import { Statues } from "../rooms/statues.js";
 import { Lair } from "../rooms/lair.js";
 import { Flight } from "../rooms/flight.js";
 import { wardrobe } from "./actors.js";
+import { loadModels } from "./models.js";
 import { PUZZLES } from "../puzzles/index.js";
 import { generate as makeSign } from "../puzzles/sign.js";
 
@@ -284,6 +285,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("resize", () => engine.setInsets(ui.insets()));
 
+await loadModels(["nitzotz"]);
 // Signs in the 3D world are drawn on canvases, so the font has to be there first.
 await Promise.race([Promise.all([document.fonts.load("800 20px 'Noto Sans Hebrew'", "אבג"), document.fonts.load("800 20px 'Noto Sans Hebrew'", "0123")]), new Promise((r) => setTimeout(r, 2500))]);
 begin();

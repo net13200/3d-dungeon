@@ -9,7 +9,9 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 - [ ] **Smooth on your phone?** The light and the stone cost more than before. The game lowers its own quality when it is slow (you may see it get a little plainer after a few seconds). The heaviest places: the round hall, and the flight. Does the phone get hot?
 - [ ] **Colours.** The coloured doors of the signs and the things in "the hidden key": is each colour clear, above all yellow?
 - [ ] **Not too dark or too busy** with the screen at normal brightness? Are stones, letters and signs still the first thing one sees?
-- [ ] **The new faces** of the explorer and Nitzotz.
+- [ ] **The new Nitzotz**, sculpted in one piece: walking, jumping for joy, yawning, blinking, and with the hat, the necklace and the firefly on. Still as smooth on your phone?
+- [ ] **The download bar** ("הטירה בדרך…") on a slow first visit. With a good connection it never shows.
+- [ ] **The new face** of the explorer.
 
 - [ ] **The new icon** (Nitzotz in the castle gate). A phone keeps the old one until the game is added to the home screen again.
 - [ ] **The SugiGames trailer** now stops at this game, and its card there has a "▶ Watch" clip.

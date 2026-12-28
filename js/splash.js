@@ -27,7 +27,8 @@
     });
     tip.setAttribute("opacity", "0");
     word.classList.add("is-visible");
-    setTimeout(hideSplash, reduceMotion ? 200 : 1450);
+    // It stays until the game stands behind it (load.js shows how far that is).
+    setTimeout(() => window.castle.then(hideSplash, () => {}), reduceMotion ? 200 : 1450);
   }
 
   function hideSplash() {

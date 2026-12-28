@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { reflections, setLamps, KIND } from "/js/surface.js";
 import { mesh, glowing, part, halo, block, cyl, tor, star, wall, cube } from "/js/kit.js";
 import { Hatchling } from "/js/actors.js";
+import { loadModels } from "/js/models.js";
 const PI = Math.PI;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 document.body.append(r.domElement);
@@ -37,11 +38,11 @@ const g = part(new THREE.ShapeGeometry(shape, 24), "#ffffff", [0, 0, -0.42]);
 { const [p, c, a, b, k] = [g.attributes.position, g.attributes.color, new THREE.Color("#ffd98a"), new THREE.Color("#b04a9a"), new THREE.Color()]; for (let i = 0; i < p.count; i++) k.copy(a).lerp(b, Math.min(1, Math.max(0, (p.getY(i) + 0.6) / 2.6))).toArray(c.array, i * 3); }
 s.add(glowing([g]));
 const h = halo("#ffcf8a", 3.6, 0.75); h.position.set(0, 0.7, -0.3); s.add(h);
+await loadModels(["nitzotz"]);
 const n = new Hatchling();
-n.tick(0, 0); n.blink = 9; n.open.visible = true; n.shut.visible = false;
-n.body.position.y = 0; n.wings[0].rotation.z = -0.35; n.wings[1].rotation.z = 0.35; n.tail.visible = false;
-n.wings.forEach((w) => w.scale.setScalar(1.05));
-n.group.scale.setScalar(1.8); n.group.position.set(0, -0.93, 0.1); n.group.rotation.y = 0.12;
+n.blink = 9; n.tick(0.001, 0); n.body.position.y = 0;
+{ const b = n.bones; b.head.rotation.set(-0.06, -0.06, 0.03); for (const [k, q] of [["L", -1], ["R", 1]]) { b["arm" + k].rotation.set(-0.35, q * -0.35, 0); b["wing" + k].rotation.set(0, q * -0.25, q * 0.3); } }
+n.group.scale.setScalar(1.68); n.group.position.set(0, -0.93, 0.05); n.group.rotation.y = 0.1;
 s.add(n.group);
 const coin = new THREE.Group();
 coin.add(mesh([part(cyl(0.4, 0.4, 0.12, 24), "#ffc52e", [0, 0, 0], [PI / 2, 0, 0]), part(tor(0.36, 0.05, 8, 30), "#ffd35c", [0, 0, 0.06])]), glowing([part(star(0.23, 0.5, 0.04), "#fff6d0", [0, 0, 0.07])]));

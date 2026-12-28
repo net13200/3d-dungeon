@@ -1,0 +1,118 @@
+/* Gets the whole game before it starts, all files at once, and shows how far it is.
+ * On later visits everything comes from the device and the bar never appears.
+ * window.castle: a promise that is kept when the first view stands behind the splash. */
+(() => {
+  "use strict";
+  // file, its size, and about how much of it travels (written by tools/sizes.mjs)
+  const FILES = [
+    // <files>
+    ["fonts/baloo2-sugigames.woff2", 1772, 1772],
+    ["fonts/noto-sans-hebrew-hebrew.woff2", 12264, 12264],
+    ["fonts/noto-sans-hebrew-latin.woff2", 20192, 20192],
+    ["js/actors.js", 14469, 4779],
+    ["js/app.js", 10136, 3616],
+    ["js/audio.js", 7728, 2918],
+    ["js/config.js", 752, 454],
+    ["js/dragon.js", 6729, 2558],
+    ["js/engine.js", 13031, 4936],
+    ["js/kit.js", 24669, 8464],
+    ["js/match.js", 2147, 993],
+    ["js/models.js", 3182, 1417],
+    ["js/numbers.js", 3594, 1585],
+    ["js/path.js", 2947, 1176],
+    ["js/phrases.js", 25476, 6616],
+    ["js/pieces.js", 3802, 1686],
+    ["js/rng.js", 548, 326],
+    ["js/session.js", 4662, 1749],
+    ["js/speech.js", 2204, 1065],
+    ["js/store.js", 4864, 1967],
+    ["js/surface.js", 8742, 3531],
+    ["js/things.js", 10941, 3497],
+    ["js/ui.js", 17136, 6375],
+    ["models/nitzotz.bin", 286187, 286187],
+    ["puzzles/bridge.js", 3216, 1323],
+    ["puzzles/chess/engine.js", 34569, 9408],
+    ["puzzles/chess/puzzles.js", 103529, 27666],
+    ["puzzles/chesstext.js", 9914, 2856],
+    ["puzzles/crystals.js", 10193, 3698],
+    ["puzzles/families.js", 3176, 1400],
+    ["puzzles/forge.js", 4516, 1846],
+    ["puzzles/index.js", 540, 276],
+    ["puzzles/sign.js", 4916, 1947],
+    ["puzzles/spells.js", 4200, 2047],
+    ["puzzles/stairs.js", 6962, 2707],
+    ["puzzles/statues.js", 6161, 2485],
+    ["puzzles/vault.js", 12348, 4393],
+    ["puzzles/words.js", 9928, 3474],
+    ["rooms/bridge.js", 10512, 3855],
+    ["rooms/crystals.js", 20588, 6335],
+    ["rooms/flight.js", 12158, 4705],
+    ["rooms/forge.js", 13712, 4805],
+    ["rooms/hall.js", 9465, 3832],
+    ["rooms/hub.js", 14526, 5242],
+    ["rooms/keys.js", 2070, 933],
+    ["rooms/lair.js", 5386, 2168],
+    ["rooms/room.js", 10940, 3950],
+    ["rooms/stairs.js", 12474, 4155],
+    ["rooms/statues.js", 11386, 3897],
+    ["rooms/vault.js", 36668, 11519],
+    ["rooms/walk.js", 2686, 1033],
+    ["vendor/three/BufferGeometryUtils.js", 31768, 6913],
+    ["vendor/three/three.module.min.js", 691648, 172158],
+    // </files>
+  ];
+  const box = document.getElementById("load");
+  const bar = document.getElementById("load-bar");
+  const words = document.getElementById("load-words");
+  const all = FILES.reduce((a, f) => a + f[2], 0);
+  const got = FILES.map(() => 0);
+  let shown = 0;
+  let stuck = false;
+  const draw = () => {
+    if (stuck) return;
+    // The last bit is for building the castle.
+    shown = Math.max(shown, Math.min(97, Math.floor((got.reduce((a, b) => a + b, 0) / all) * 97)));
+    bar.style.width = shown + "%";
+    box.setAttribute("aria-valuenow", shown);
+    words.textContent = `הטירה בדרך… ${shown}%`;
+  };
+  async function get([file, size, wire], i) {
+    const r = await fetch(file);
+    if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    if (r.body?.getReader) {
+      const reader = r.body.getReader();
+      for (let n = 0; ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        n += value.length;
+        got[i] = wire * Math.min(1, n / size);
+        draw();
+      }
+    } else await r.arrayBuffer();
+    got[i] = wire;
+    draw();
+  }
+  function failed(e) {
+    console.error(e);
+    stuck = true;
+    box.hidden = false;
+    box.classList.add("is-stuck");
+    words.textContent = "ההורדה נעצרה. בדקו שיש אינטרנט.";
+    const b = document.createElement("button");
+    b.textContent = "ננסה שוב";
+    b.addEventListener("pointerdown", (x) => x.stopPropagation());
+    b.addEventListener("click", () => location.reload());
+    box.append(b);
+  }
+  draw();
+  // A quick download needs no bar.
+  const later = setTimeout(() => (box.hidden = false), 1200);
+  window.castle = Promise.all(FILES.map(get))
+    .then(() => import(new URL("js/app.js", document.baseURI)))
+    .then(() => {
+      clearTimeout(later);
+      shown = 100;
+      draw();
+    });
+  window.castle.catch((e) => (clearTimeout(later), failed(e)));
+})();
