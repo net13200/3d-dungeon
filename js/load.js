@@ -64,7 +64,7 @@
     ["rooms/hall.js", 9612, 3881],
     ["rooms/hub.js", 16745, 5967],
     ["rooms/keys.js", 2070, 933],
-    ["rooms/kingdom.js", 12267, 4564],
+    ["rooms/kingdom.js", 12740, 4732],
     ["rooms/lair.js", 6167, 2500],
     ["rooms/land.js", 2852, 1286],
     ["rooms/room.js", 11145, 4014],

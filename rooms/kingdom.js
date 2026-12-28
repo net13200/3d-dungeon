@@ -42,6 +42,14 @@ export function kingdom() {
       c.lerp(SAND, smooth(0.75, 0.25, y));
       P.push({ p: [x, y, z], n: n.toArray(), c: c.toArray(), bare });
     }
+  // How high the mesh itself lies: on a sharp ridge that is a little below land(x, z).
+  const lies = (x, z) => {
+    const [u, w] = [(x / T + 0.5) * N, (z / T + 0.5) * N];
+    const [i, k] = [clamp(Math.floor(u), 0, N - 1), clamp(Math.floor(w), 0, N - 1)];
+    const h = (a, b) => P[(k + b) * (N + 1) + i + a].p[1];
+    const [f, g] = [u - i, w - k];
+    return (h(0, 0) * (1 - f) + h(1, 0) * f) * (1 - g) + (h(0, 1) * (1 - f) + h(1, 1) * f) * g;
+  };
   const sheets = pieces.map(() => new Sheet());
   for (let k = 0; k < N; k++)
     for (let i = 0; i < N; i++) {
@@ -165,7 +173,7 @@ export function kingdom() {
   let left = 300;
   for (let i = 0; i < 2600 && left > 0; i++) {
     const [x, z] = [q(-T / 2, T / 2), q(-T / 2, T / 2)];
-    const y = land(x, z);
+    const y = lies(x, z);
     const k = woods(x, z);
     if (q() > smooth(0.42, 0.66, k) + 0.05 || !free(x, z) || y < 0.8 || y > 7.5 || dist(x, z, CASTLE.x, CASTLE.z) < 15) continue;
     left--;
@@ -179,9 +187,9 @@ export function kingdom() {
     const a = q(0, PI * 2);
     const [x, z] = i % 3 ? [p.x + Math.sin(a) * p.r * q(0.75, 1.15), p.z + Math.cos(a) * p.r * q(0.75, 1.15)] : [q(-80, 80), 0];
     const zz = i % 3 ? z : riverZ(x) + (i % 2 ? 1 : -1) * q(3.4, 5);
-    if (Math.abs(x) > 83 || Math.abs(zz) > 83 || !free(x, zz)) continue;
+    if (Math.abs(x) > 83 || Math.abs(zz) > 83 || !free(x, zz) || lies(x, zz) > 7) continue;
     const r = q(0.4, 1.2);
-    put(x, zz, rock(r, i % 3 ? "#9a90c2" : "#b5abc8", i, [x, land(x, zz) + r * 0.2, zz]));
+    put(x, zz, rock(r, i % 3 ? "#9a90c2" : "#b5abc8", i, [x, lies(x, zz) + r * 0.1, zz]));
   }
 
   // The sails of a mill, turning about z.

@@ -10,7 +10,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 
 // { x, z, r, h }
 export const MOUNTAINS = [[-50, -46, 17, 25], [-33, -58, 13, 18], [-64, -30, 12, 16], [22, 64, 13, 18], [36, 70, 11, 14]].map(([x, z, r, h]) => ({ x, z, r, h }));
-export const CASTLE = { x: 0, z: -20, r: 13, h: 15 };
+export const CASTLE = { x: 0, z: -20, r: 13, h: 20 };
 const PEAKS = [...MOUNTAINS, CASTLE];
 export const LAKES = [[-48, 34, 17], [44, -50, 14], [58, 48, 11]];
 export const VILLAGES = [[24, 14], [-20, 44], [62, 2]];

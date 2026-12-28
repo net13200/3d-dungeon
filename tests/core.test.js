@@ -177,5 +177,6 @@ test("the land under the flight fits itself on every side, and the dragon stays 
     assert.ok(Math.abs(land(x, z) - land(x + T, z - T)) < 1e-6, `edge at ${x}, ${z}`);
     assert.ok(land(x, z) < ground(x, z) + 9, `too high at ${x}, ${z}`);
   }
+  assert.ok(ground(0, -22.5) + 9 > 27.5, "he flies over the castle's flag");
   for (const [x, , z] of SAILS) assert.ok(land(x, z) > 0.5, "a mill stands on dry land");
 });
