@@ -24,7 +24,7 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 
 ## 0. After your first round of comments
 
-- [ ] **The new recorded voice.** Open https://net13200.github.io/3d-dungeon/listen.html (also linked from "קול" in the parents' area) and listen to all the lines. Mark what is wrong with "לא טוב", then "העתקת הרשימה" and send me the list. It remembers where you stopped. A computer compared the clips with the text, but no person has heard them yet.
+- [ ] **Three voice lines made again** (30 December): צדיק, צדיק סופית and the chess line with שחים, first in https://net13200.github.io/3d-dungeon/listen.html. You approved the others ("השאר נהדר").
 - [ ] **Is it the right voice?** Noa speaks now. Any of the 15 voices of the auditions can take its place.
 - [ ] **Numbers over 100** are joined from two clips (three hundred + twenty-five). Do they sound like one number?
 - [ ] **Levels.** In the parents' area every room has "רמת הקושי": a level for each chamber, or automatic.
