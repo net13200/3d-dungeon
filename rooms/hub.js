@@ -8,6 +8,7 @@ import { hash, motes, mesh, glow, glowing, part, merge, halo, box, block, cyl, c
 import { lump, rock, tree, fir, grass, flowers, wander, ivy, tower } from "../js/grow.js";
 import { seeded, noise } from "../js/noise.js";
 import { ROOMS } from "../js/config.js";
+import { FLOOR } from "../js/floors.js";
 
 const PI = Math.PI;
 const R = 8;
@@ -65,7 +66,7 @@ function garden() {
   const Y = -1.35;
   const l = [];
   const night = new THREE.Color("#1b1533");
-  const ring = part(new THREE.RingGeometry(0.1, 48, 56, 22).rotateX(-PI / 2), "#ffffff", [0, Y, 0]);
+  const ring = part(new THREE.RingGeometry(0.1, 48, 56, 22).rotateX(-PI / 2), "#ffffff", [0, Y, 0], [0, 0, 0], 1, FLOOR.garden);
   const [p, c, k] = [ring.attributes.position, ring.attributes.color, new THREE.Color()];
   const fade = (x, z) => Math.min(1, Math.max(0, (Math.hypot(x, z * 0.8) - 13) / 20));
   for (let i = 0; i < p.count; i++) {
@@ -98,7 +99,7 @@ function garden() {
     l.push(...dark([part(new THREE.CircleGeometry(1.25 * size, 12), "#265850", [0.25, 0.09, 0.1], [-PI / 2, 0, 0])], x, z));
     const kind = hash(i, 14);
     const near = r < 19;
-    if (kind < 0.45) l.push(...dark(tree(["#4f9a68", "#5aa570", "#c987b0"][i % 7 === 0 ? 2 : i % 2], i, { near }).map((q) => q.scale(size, size, size)), x, z));
+    if (kind < 0.45) l.push(...dark(tree(["#4f9a68", "#5aa570", "#c987b0"][i % 7 === 0 ? 2 : i % 2], i, { near, sort: i % 7 && i % 4 === 1 ? "birch" : i % 9 === 4 ? "poplar" : "oak" }).map((q) => q.scale(size, size, size)), x, z));
     else if (kind < 0.62) l.push(...dark([fir("#3f8f68", i).scale(size, size, size)], x, z));
     else {
       l.push(...dark([[0, 0.4, 0, 0.72], [0.62, 0.3, 0.2, 0.5], [-0.55, 0.32, 0.1, 0.55]].map(([bx, by, bz, br], j) => lump(br, "#4d9466", { seed: i * 3 + j, at: [bx, by, bz], detail: near ? 2 : 1, rough: 0.22, fine: 2.4, foot: 0.45 })), x, z));

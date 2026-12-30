@@ -541,10 +541,45 @@ export function rug(w, d, color) {
   for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
   g.fillStyle = "#ffffff";
   for (let x = 0; x < W; x += 5) g.fillRect(x, 0, 1, H);
+  g.globalAlpha = 1;
+  // Old and loved: a little faded where he always sits,
+  const pale = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  [[0, 0.15], [0.45, 0.1], [1, 0]].forEach(([at, a]) => pale.addColorStop(at, `rgba(235, 215, 195, ${a})`));
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.scale(W * 0.46, H * 0.46);
+  g.fillStyle = pale;
+  g.fillRect(-1, -1, 2, 2);
+  g.restore();
+  // and one corner has come undone: a ragged bite, with loose threads across it.
+  const bite = Math.min(0.55, d * 0.1) * px;
+  const rag = (i) => 0.55 + 0.45 * hash(i, Math.round(w * 10));
+  g.globalCompositeOperation = "destination-out";
+  g.beginPath();
+  g.moveTo(W + 2, H + 2);
+  g.lineTo(W + 2, H - bite * 1.15);
+  for (let i = 0; i <= 12; i++) {
+    const k = i / 12;
+    const r = bite * (0.5 + 0.3 * Math.abs(k - 0.5)) * rag(i);
+    g.lineTo(W - bite * 1.5 * k - r * (1 - k) * 0.6, H - bite * 1.1 * (1 - k) - r * k * 0.5);
+  }
+  g.lineTo(W - bite * 1.5, H + 2);
+  g.fill();
+  g.globalCompositeOperation = "source-over";
+  g.lineWidth = 2.2;
+  for (let i = 0; i < 13; i++) {
+    const k = i / 12;
+    const [x, y] = [W - bite * 1.5 * k - bite * 0.3 * (1 - k), H - bite * 1.1 * (1 - k) - bite * 0.2 * k];
+    g.strokeStyle = [shade(color, 0.75), "#c99a45", shade(color, 0.5)][i % 3];
+    g.beginPath();
+    g.moveTo(x - 5, y - 5);
+    g.quadraticCurveTo(x + bite * 0.25 * rag(i + 20), y + bite * 0.1, Math.min(W - 1, x + bite * 0.45 * rag(i + 40)), Math.min(H - 1, y + bite * 0.5 * rag(i + 60)));
+    g.stroke();
+  }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lit({ map, roughness: 0.95, envMapIntensity: 0.4 }, KIND.clay));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lit({ map, alphaTest: 0.5, roughness: 0.95, envMapIntensity: 0.4 }, KIND.clay));
   m.rotation.x = -PI / 2;
   m.receiveShadow = true;
   return m;

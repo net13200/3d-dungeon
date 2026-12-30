@@ -105,51 +105,134 @@ export function lump(r, color, { seed = 0, at = [0, 0, 0], squash = 0.9, rough =
 export const rock = (r, color, seed, at = [0, 0, 0]) => lump(r, color, { seed, at, squash: 0.68, rough: 0.42, fine: 1.2, detail: 1, cut: true, foot: 0.6, deep: 0.2, kind: KIND.stone });
 
 // ---------- Plants ----------
-/* A tree: a bent trunk with a wide foot, boughs, and a clump of leaves on each.
- * near: seen from close by, so with more leaves. About 3 tall. */
-export function tree(color, seed, { near = true, bark = "#6b4630" } = {}) {
+/* The leaves of one tree: a few clumps, each a ball pushed in and out, with small
+ * sprays of leaves that stand out and break up the edge. What lies inside another clump is
+ * left out. Light at the top and outside, dark inside and below, as in a real crown.
+ * balls: [x, y, z, r]; mid: the middle of the crown and how far it reaches, [x, y, z, r]. */
+function crown(balls, mid, color, seed, { detail = 1, sprays = 6, squash = 0.86, both = false, kind = KIND.soft } = {}) {
+  if (!balls_.has(detail)) balls_.set(detail, new THREE.IcosahedronGeometry(1, detail).attributes.position);
+  const src = balls_.get(detail);
+  const s = new Sheet(kind);
+  const q = seeded(seed + 900);
+  const [mx, my, mz, mr] = mid;
+  const ink = new THREE.Color(color).toArray();
+  const out = (x, y, z, i) => {
+    const [bx, by, bz, r] = balls[i];
+    const k = r * (0.84 + 0.42 * noise(x * 2.1 + seed * 3.7 + i * 5, y * 2.1, z * 2.1 + seed));
+    return [bx + x * k, by + y * k * squash, bz + z * k];
+  };
+  const shine = (p, k = 1) => {
+    const [x, y, z] = [p[0] - mx, p[1] - my, p[2] - mz];
+    const v = clamp((0.42 + 0.5 * clamp(Math.hypot(x, y, z) / mr) + 0.3 * clamp(y / mr, -1, 1)) * (0.82 + 0.36 * noise(p[0] * 3 + seed, p[1] * 3, p[2] * 3)), 0.25, 1.25) * k;
+    // Sunlit leaves are a little yellower, the shaded ones a little bluer.
+    return [ink[0] * v * (0.84 + 0.2 * v), ink[1] * v, ink[2] * v * (1.14 - 0.2 * v)];
+  };
+  const normal = (p, d) => unit(d[0] * 0.62 + ((p[0] - mx) / mr) * 0.55, d[1] * 0.62 + ((p[1] - my) / mr) * 0.55 + 0.08, d[2] * 0.62 + ((p[2] - mz) / mr) * 0.55);
+  const inside = (p, i) => balls.some(([x, y, z, r], k) => k !== i && Math.hypot(p[0] - x, (p[1] - y) / squash, p[2] - z) < r * 0.86);
+  balls.forEach((_, i) => {
+    for (let k = 0; k < src.count; k += 3) {
+      const d = [0, 1, 2].map((e) => [src.getX(k + e), src.getY(k + e), src.getZ(k + e)]);
+      const p = d.map((v) => out(...v, i));
+      // Seen from the air, nobody looks at a crown from below.
+      if (!both && d[0][1] + d[1][1] + d[2][1] < -1.7) continue;
+      if (p.every((v) => inside(v, i))) continue;
+      s.tri(p, p.map((v, e) => normal(v, d[e])), p.map((v) => shine(v)));
+    }
+    for (let k = 0; k < sprays; k++) {
+      const [a, h] = [q(0, TAU), q(-0.35, 0.95)];
+      const f = Math.sqrt(1 - h * h);
+      const d = [Math.sin(a) * f, h, Math.cos(a) * f];
+      const o = out(...d, i);
+      if (inside(o, i)) continue;
+      // It grows sideways and up, away from the clump.
+      const g = unit(d[0] + Math.cos(a) * q(-1.4, 1.4), d[1] * 0.3 + q(-0.25, 0.3), d[2] - Math.sin(a) * q(-1, 1));
+      const side = unit(g[1] * d[2] - g[2] * d[1], g[2] * d[0] - g[0] * d[2], g[0] * d[1] - g[1] * d[0]);
+      const [l, w] = [balls[i][3] * q(0.24, 0.38), balls[i][3] * q(0.13, 0.2)];
+      const at = (along, across, up) => o.map((v, e) => v + g[e] * along + side[e] * across + d[e] * up);
+      const n = normal(o, d);
+      const [A, B, C, D] = [at(-l * 0.5, 0, -0.03), at(l * 0.25, w, 0.05), at(l, 0, 0.02), at(l * 0.25, -w, 0.05)];
+      const c = shine(o, 1.12);
+      s.quad(A, D, C, B, n, c);
+      if (both) s.quad(A, B, C, D, n, c);
+    }
+  });
+  return s.done();
+}
+const balls_ = new Map();
+/* A tree, about 3 tall. sort: "oak", wide and round on strong limbs; "birch", slim, with a
+ * white trunk; "poplar", a tall flame. near: seen from close by, so with more leaves. */
+export function tree(color, seed, { near = true, bark = "#6b4630", sort = "oak", kind = KIND.soft } = {}) {
   const q = seeded(seed);
   const s = new Sheet(KIND.wood);
-  const lean = [q(-0.25, 0.25), q(-0.25, 0.25)];
-  const top = [lean[0], 1.55, lean[1]];
-  if (near) s.tube([[0, 0, 0], [lean[0] * 0.1, 0.22, lean[1] * 0.1], [lean[0] * 0.3, 0.8, lean[1] * 0.5], top], [0.36, 0.2, 0.15, 0.12], bark, 6);
-  else s.tube([[0, 0, 0], top], [0.24, 0.13], bark, 4);
-  const l = [];
-  const boughs = near ? 4 : 2;
+  const n = near ? 7 : 5;
+  const lean = [q(-0.2, 0.2), q(-0.2, 0.2)];
+  const on = (y) => [lean[0] * (y / 1.6) ** 1.6, y, lean[1] * (y / 1.6) ** 1.6];
   const turn = q(0, TAU);
+  const look = { detail: near ? 2 : 1, sprays: near ? 14 : 4, both: near, kind };
+  if (sort === "birch") {
+    // White bark with dark bands.
+    for (let i = 0; i < 4; i++) s.tube([on(i * 0.42), on(i * 0.42 + 0.42)], [0.12 - i * 0.018, 0.102 - i * 0.018], i % 2 ? "#e9e2d8" : "#cfc6bd", n), s.tube([on(i * 0.42 + 0.3), on(i * 0.42 + 0.35)], [0.115 - i * 0.018, 0.113 - i * 0.018], "#4a413e", n);
+    const balls = [[0, 1.5, 0.52], [1, 2.05, 0.62], [2, 2.7, 0.5]].map(([i, y, r]) => [lean[0] + Math.sin(turn + i * 2.6) * 0.17, y, lean[1] + Math.cos(turn + i * 2.6) * 0.17, r]);
+    return [s.done(), crown(balls, [lean[0], 2.2, lean[1], 1], color, seed, { ...look, squash: 1.12, sprays: look.sprays + 1 })];
+  }
+  if (sort === "poplar") {
+    s.tube([[0, 0, 0], [0, 0.3, 0], [0, 1, 0]], [0.24, 0.14, 0.12], bark, n);
+    const balls = [[1.1, 0.5], [2, 0.56], [3, 0.4]].map(([y, r], i) => [Math.sin(turn + i * 2.4) * 0.08, y, Math.cos(turn + i * 2.4) * 0.08, r]);
+    return [s.done(), crown(balls, [0, 2.2, 0, 1.4], color, seed, { ...look, squash: 1.5, sprays: look.sprays + 1 })];
+  }
+  // The foot spreads into roots, and limbs leave the trunk low.
+  s.tube([[0, -0.05, 0], on(0.2), on(0.65), on(1.5)], [0.36, 0.2, 0.15, 0.1], bark, n);
+  if (near) for (let i = 0; i < 4; i++) {
+    const a = turn + i * 1.7;
+    s.tube([[Math.sin(a) * 0.12, 0.2, Math.cos(a) * 0.12], [Math.sin(a) * 0.48, -0.04, Math.cos(a) * 0.48]], [0.1, 0.03], bark, 4);
+  }
+  const boughs = near ? 5 : 3;
+  const balls = [[on(1.6)[0], 2.4, on(1.6)[2], 0.82]];
   for (let i = 0; i < boughs; i++) {
     const a = turn + (i / boughs) * TAU + q(-0.3, 0.3);
-    const far = q(0.62, 0.85);
-    const tip = [top[0] + Math.sin(a) * far, q(1.65, 2.05), top[2] + Math.cos(a) * far];
-    if (near) s.tube([[lean[0] * 0.4, 0.95, lean[1] * 0.6], [tip[0] * 0.6, 1.35, tip[2] * 0.6], tip], [0.1, 0.07, 0.04], bark, 4);
-    l.push(lump(q(0.62, 0.8), tone2(color, q(0.86, 1.02)), { seed: seed + i, at: tip, detail: near ? 2 : 1, rough: 0.26, fine: near ? 2.6 : 1.8, foot: 0.4 }));
+    const far = q(0.62, 0.84) * (near ? 1 : 0.9);
+    const tip = [lean[0] + Math.sin(a) * far, q(1.62, 2.12), lean[1] + Math.cos(a) * far];
+    if (near || i % 2) s.tube([on(0.8), [tip[0] * 0.6, 1.3, tip[2] * 0.6], tip], [0.09, 0.065, 0.03], bark, near ? 4 : 3);
+    balls.push([...tip, q(0.54, 0.7) * (near ? 1 : 1.12)]);
   }
-  l.push(lump(near ? 1 : 1.1, tone2(color, 1.1), { seed: seed + 9, at: [top[0], 2.35, top[2]], detail: near ? 3 : 1, rough: 0.24, fine: near ? 2.8 : 1.8, foot: 0.45 }));
-  return [s.done(), ...l];
+  return [s.done(), crown(balls, [lean[0], 2.05, lean[1], 1.25], color, seed, look)];
 }
-const tone2 = (c, k) => "#" + new THREE.Color(c).multiplyScalar(k).getHexString();
-// A fir: skirts of branches that hang down and end in points.
-export function fir(color, seed, { skirts = 3, points = 7 } = {}) {
+/* A spruce: a slim pyramid. Its branches grow in whorls, hang down and end in points; the
+ * young needles at the tips are the lightest, and it is dark between one whorl and the next. */
+export function fir(color, seed, { skirts = 5, points = 8, near = true, kind = KIND.soft } = {}) {
   const q = seeded(seed);
-  const s = new Sheet(KIND.soft);
-  s.tube([[0, 0, 0], [0, 1, 0]], [0.26, 0.2], "#6b4630", 4, KIND.wood);
-  const [dark, mid, light] = [tone(color, 0.5), tone(color, 0.95), tone(color, 1.3)];
+  const s = new Sheet(kind);
+  s.tube([[0, -0.05, 0], [0, 0.25, 0], [0, 1, 0]], [0.27, 0.17, 0.14], "#6b4630", 5, KIND.wood);
+  const [dark, mid, light] = [tone(color, 0.36), tone(color, 0.78), tone(color, 1.3)];
+  const wide = q(1.12, 1.36);
+  const bend = [q(-0.05, 0.05), q(-0.05, 0.05)];
   for (let k = 0; k < skirts; k++) {
-    const r = 1.55 - k * (1.15 / skirts);
-    const y = 0.75 + k * (2.9 / skirts);
-    const h = 1.75 - k * 0.12;
+    const u = k / skirts;
+    const r = wide * (1 - u) ** 0.85 + 0.12;
+    const y = 0.72 + u * 3;
+    const h = 1.15 - u * 0.25;
     const turn = q(0, TAU);
-    const tip = [q(-0.05, 0.05), y + h, q(-0.05, 0.05)];
-    const rim = Array.from({ length: points * 2 }, (_, i) => {
-      const a = turn + (i / (points * 2)) * TAU;
-      const far = i % 2 ? r * 0.68 : r * q(0.92, 1.12);
-      return [Math.sin(a) * far, y + (i % 2 ? 0.26 : -0.06), Math.cos(a) * far, a];
-    });
-    rim.forEach((a, i) => {
-      const b = rim[(i + 1) % rim.length];
-      const n = (p) => unit(Math.sin(p[3]), 0.62, Math.cos(p[3]));
-      s.tri([a.slice(0, 3), b.slice(0, 3), tip], [n(a), n(b), [0, 1, 0]], [i % 2 ? dark : mid, i % 2 ? mid : dark, light]);
-    });
+    const top = [bend[0] * u, y + h, bend[1] * u];
+    for (let i = 0; i < points; i++) {
+      // One branch: a ridge that falls to its tip, with a slope to each side.
+      const a = turn + ((i + q(-0.2, 0.2)) / points) * TAU;
+      const half = (PI / points) * 1.3;
+      const far = r * q(0.84, 1.14);
+      const at = (b, f, yy) => [bend[0] * u + Math.sin(b) * f, yy, bend[1] * u + Math.cos(b) * f];
+      const tip = at(a, far, y - 0.1 * (1 - u) + q(-0.05, 0.05));
+      const ridge = at(a, far * 0.5, y + h * 0.4);
+      const [l, m] = [at(a - half, far * 0.62, y + h * 0.1), at(a + half, far * 0.62, y + h * 0.1)];
+      const n = (b, up) => unit(Math.sin(b), up, Math.cos(b));
+      if (!near) {
+        s.tri([top, l, tip], [n(a - half, 0.6), n(a - half, 0.6), n(a, 0.7)], [mid, dark, light]);
+        s.tri([top, tip, m], [n(a + half, 0.6), n(a, 0.7), n(a + half, 0.6)], [mid, light, dark]);
+        continue;
+      }
+      s.tri([top, l, ridge], [n(a - half, 0.6), n(a - half, 0.6), n(a, 0.8)], [mid, dark, mid]);
+      s.tri([l, tip, ridge], [n(a - half, 0.6), n(a, 0.7), n(a, 0.8)], [dark, light, mid]);
+      s.tri([tip, m, ridge], [n(a, 0.7), n(a + half, 0.6), n(a, 0.8)], [light, dark, mid]);
+      s.tri([m, top, ridge], [n(a + half, 0.6), n(a + half, 0.6), n(a, 0.8)], [dark, mid, mid]);
+    }
   }
   return s.done();
 }
@@ -263,7 +346,7 @@ export function seam(lines, color, { wide = 0.07, kind = KIND.metal, z = 0.13 } 
 
 // ---------- Towers ----------
 // A turned shape with flat colours per row: rows [radius, y, colour], smooth round, cut upwards.
-function lathe(s, rows, n, kind, turn = 0) {
+export function lathe(s, rows, n, kind, turn = 0) {
   for (let k = 0; k < rows.length - 1; k++) {
     const [a, b] = [rows[k], rows[k + 1]];
     const [dy, dr] = [b[1] - a[1], a[0] - b[0]];

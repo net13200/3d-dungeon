@@ -7,6 +7,7 @@ import { mesh, merge, glowing, part, cube as box, cyl, cone } from "../js/kit.js
 import { clamp, smooth, seeded } from "../js/noise.js";
 import { T, MOUNTAINS, CASTLE, LAKES, VILLAGES, MILLS, roadX, riverZ, dist, soft, land } from "./land.js";
 import { Sheet, rock, tree, fir, tower } from "../js/grow.js";
+import { cottage, haystack, mill, sails } from "../js/build.js";
 import { shade } from "./shade.js";
 
 const PI = Math.PI;
@@ -138,24 +139,16 @@ export function kingdom() {
   }
 
   // ---------- Villages: gabled houses with a chimney, striped fields, a mill ----------
+  let built = 0;
   const house = (x, z, turn, wall, roof) => {
-    const [w, d, h] = [2.7, 2.2, 1.8];
-    const s = new Sheet(KIND.clay);
-    const g = 0.28;
-    const [a, b, c, e] = [[-w / 2 - g, h - 0.15, d / 2 + g], [w / 2 + g, h - 0.15, d / 2 + g], [w / 2 + g, h + 1.4, 0], [-w / 2 - g, h + 1.4, 0]];
-    const back = (p) => [p[0], p[1], -p[2]];
-    const dark = new THREE.Color(roof).multiplyScalar(0.72).toArray();
-    s.quad(a, b, c, e, [0, 0.62, 0.78], [dark, dark, roof, roof], KIND.tiles);
-    s.quad(back(b), back(a), e, c, [0, 0.62, -0.78], [dark, dark, roof, roof], KIND.tiles);
-    for (const k of [-1, 1]) {
-      const t = [[k * (w / 2), h - 0.02, d / 2], [k * (w / 2), h - 0.02, -d / 2], [k * (w / 2), h + 1.3, 0]];
-      s.tri(k > 0 ? t : [t[1], t[0], t[2]], [k, 0, 0], wall);
-    }
-    const l = [part(box(w, h + 0.6, d), wall, [0, h / 2 - 0.3, 0]), part(box(0.42, 1.2, 0.42), "#b08a7a", [w * 0.28, h + 1.05, -0.4]), part(box(0.62, 1.05, 0.08), "#8a5a34", [-0.5, 0.52, d / 2 + 0.03]), s.done()];
-    const y = land(x, z);
-    tall.push({ x, z, w: w + 0.5, d: d + 0.5, turn, h, tip: 1.4 });
-    put(x, z, l.map((m) => m.rotateY(turn).translate(x, y, z)));
-    lights.push(part(box(0.5, 0.55, 0.08), "#ffe9a0", [0.6, 1, d / 2 + 0.05]).rotateY(turn).translate(x, y, z));
+    const i = built++;
+    const [r, y] = [seeded(i + 300), land(x, z)];
+    const own = [];
+    const thatch = roof === "#c2703a";
+    const h = cottage({ w: r(2.3, 2.75), d: r(2, 2.25), floors: !thatch && i % 5 < 2 ? 2 : 1, thatch, wall, roof, shutter: ["#5f8f7a", "#6f86b8", "#a8604a", "#8f9a5a"][i % 4], seed: i, lights: own });
+    tall.push({ x, z, w: h.w, d: h.d, turn, h: h.h, tip: h.tip });
+    put(x, z, h.part.rotateY(turn).translate(x, y, z));
+    lights.push(...own.map((g) => g.rotateY(turn).translate(x, y, z)));
   };
   VILLAGES.forEach(([x, z], v) => {
     for (let i = 0; i < 7; i++) house(x + (i % 4) * 4.4 - 5 + q(0, 1.2) + (i > 3 ? 2 : 0), z - (i > 3 ? 4.6 : 0) + q(-0.8, 0.8), q(-0.45, 0.45), ["#fff0d6", "#ffe0c8", "#e8f0ff"][i % 3], ["#d8573f", "#5b78c8", "#c2703a"][(i + v) % 3]);
@@ -172,11 +165,20 @@ export function kingdom() {
         s.quad(spot(l + 0.5, 2.5, 0.5), spot(r, 2.5, 0.12), spot(r, -2.5, 0.12), spot(l + 0.5, -2.5, 0.5), [0.5, 0.85, 0], [c, dark, dark, c]);
       }
       put(fx, fz, s.done());
+      // Straw from the wheat, stacked beside it.
+      if (c === "#e6d06a") for (const [hx, hz, r] of [[-1.6, 3.7, 0.72], [0.4, 4.1, 0.85]]) {
+        const [px, pz] = [fx + hx, fz + (i > 1 ? hz : -hz)];
+        put(px, pz, haystack(r).translate(px, land(px, pz), pz));
+        tall.push({ x: px, z: pz, r, h: r, tip: r });
+      }
     }
   });
   for (const [x, z, turn] of MILLS) {
-    put(x, z, [part(cyl(1, 1.5, 5.4, 7), "#fff0d6", [0, 2.6, 0]), part(cone(1.35, 1.6, 10), "#d8573f", [0, 6, 0], [0, 0, 0], 1, KIND.tiles), part(cyl(0.12, 0.12, 1.2, 6), "#7a4b2e", [0, 5.4, 1], [PI / 2, 0, 0])].map((g) => g.rotateY(turn).translate(x, land(x, z), z)));
-    tall.push({ x, z, r: 1.3, h: 5.4, tip: 1.5 });
+    const own = [];
+    const y = land(x, z);
+    put(x, z, mill({ lights: own }).rotateY(turn).translate(x, y, z));
+    lights.push(...own.map((g) => g.rotateY(turn).translate(x, y, z)));
+    tall.push({ x, z, r: 1.3, h: 5.2, tip: 1.2 });
   }
 
   // ---------- Woods, single trees and rocks ----------
@@ -193,7 +195,7 @@ export function kingdom() {
     left--;
     const s = q(0.75, 1.35);
     const hill = y > 4 || soft(x, z, 6, 4) > 0.48;
-    const l = hill ? [fir(["#3f9a5c", "#338a58", "#4aa566"][i % 3], i, { skirts: 3, points: 6 })] : tree(["#58b060", "#7cc45a", "#4fa565", "#f0a0b8"][i % 13 === 0 ? 3 : i % 3], i, { near: false });
+    const l = hill ? [fir(["#3f9a5c", "#338a58", "#4aa566"][i % 3], i, { skirts: 4, points: 7, near: false })] : tree(["#58b060", "#7cc45a", "#4fa565", "#f0a0b8"][i % 13 === 0 ? 3 : i % 3], i, { near: false, sort: i % 13 && i % 3 === 1 ? "birch" : i % 11 === 5 ? "poplar" : "oak" });
     put(x, z, leafy(l).map((g) => g.scale(s, s, s).translate(x, y - 0.1, z)));
     tall.push({ x, z, r: (hill ? 1 : 1.25) * s, h: 3.4 * s, crown: hill ? "fir" : "round" });
   }
@@ -208,10 +210,7 @@ export function kingdom() {
     put(x, zz, rock(r, i % 3 ? "#9a90c2" : "#b5abc8", i, [x, lies(x, zz) + r * 0.1, zz]));
   }
 
-  // The sails of a mill, turning about z.
-  const cloth = [part(cyl(0.22, 0.22, 0.4, 8), "#7a4b2e", [0, 0, 0], [PI / 2, 0, 0])];
-  for (let i = 0; i < 4; i++) cloth.push(part(box(0.1, 3.4, 0.1), "#7a4b2e", [0, 1.7, 0]).rotateZ((i * PI) / 2), part(box(0.75, 2.6, 0.05), "#fff6e4", [0.4, 2, 0]).rotateZ((i * PI) / 2));
   // Where each piece has water, so nobody draws a reflection that is not in sight.
   const pools = water.map((s) => (s.pos.length ? new THREE.Box3().setFromArray(s.pos.flat()) : null));
-  return (made = { pools, shadows: shade(tall, lies), over: [roadX(over), over], fields: pieces.map((l) => merge(l)), lights: glowing(lights).geometry, sails: merge(cloth) });
+  return (made = { pools, shadows: shade(tall, lies), over: [roadX(over), over], fields: pieces.map((l) => merge(l)), lights: glowing(lights).geometry, sails: sails() });
 }

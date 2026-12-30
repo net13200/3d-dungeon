@@ -21,6 +21,15 @@ function dish(rows, color, kind, n = 44) {
   }
   return l;
 }
+// Signs of use: k(x, y) says how much lighter or darker each point is.
+function worn(g, k) {
+  const [p, c] = [g.attributes.position, g.attributes.color];
+  for (let i = 0; i < p.count; i++) {
+    const v = k(p.getX(i), p.getY(i));
+    c.setXYZ(i, Math.min(1, c.getX(i) * v), Math.min(1, c.getY(i) * v), Math.min(1, c.getZ(i) * v));
+  }
+  return g;
+}
 // A cut stone for the ring, or a rib: what stands at angle a, far from the middle.
 const around = (g, a, far, z = 0) => g.rotateZ(a - PI / 2).translate(Math.cos(a) * far, Math.sin(a) * far, z);
 
@@ -75,16 +84,18 @@ export function vaultDoor(color, { r = 1.5, pic = null, stone = "#7a6ea6", lean 
   } else {
     const [dark, light] = [tone(color, 0.78), tone(color, 1.22)];
     d.push(...dish([[q, -0.1], [q, 0.14], [q * 0.97, 0.2], [q * 0.83, 0.2], [q * 0.81, 0.08]], color, KIND.metal));
-    d.push(...dish([[q * 0.81, 0.08], [q * 0.56, 0.08]], dark, KIND.metal));
+    // Dust stays in the corners of the groove.
+    d.push(...dish([[q * 0.81, 0.08], [q * 0.75, 0.08], [q * 0.62, 0.08], [q * 0.56, 0.08]], dark, KIND.metal).map((g) => worn(g, (x, y) => (Math.abs(Math.hypot(x, y) / q - 0.685) > 0.1 ? 0.5 : 1.02))));
     d.push(...dish([[q * 0.56, 0.08], [q * 0.54, 0.2], [q * 0.49, 0.23], [q * 0.44, 0.2], [0, 0.26]], light, KIND.metal));
     // Ribs between the rim and the middle, and rivets on the rim.
     for (let i = 0; i < 10; i++) d.push(around(part(box(0.15, q * 0.27, 0.13), color, [0, 0, 0], [0, 0, 0], 1, KIND.metal), (i / 10) * PI * 2, q * 0.685, 0.1));
     for (let i = 0; i < 20; i++) d.push(part(stud(0.062), "#fff1c4", [Math.cos(((i + 0.5) / 20) * PI * 2) * q * 0.9, Math.sin(((i + 0.5) / 20) * PI * 2) * q * 0.9, 0.2], [0, 0, 0], [1, 1, 0.7]));
     // The wheel: spokes that reach over the ring and end in knobs.
-    const w = [part(tor(q * 0.35, 0.075, 8, 30), "#ffd35c", [0, 0, 0]), part(cyl(0.2, 0.26, 0.2, 14), "#e0a63c", [0, 0, 0.02], [PI / 2, 0, 0]), part(ico(0.17, 1), "#ff7a8a", [0, 0, 0.12], [0, 0, 0], [1, 1, 0.75], KIND.gem)];
+    // Hands have polished it between the spokes; nobody touches where they meet the rim.
+    const w = [worn(part(tor(q * 0.35, 0.075, 8, 30), "#f2c04c", [0, 0, 0]), (x, y) => 0.72 + 0.5 * Math.abs(Math.sin((Math.atan2(y, x) - PI / 2) * 3)) ** 0.8), part(cyl(0.2, 0.26, 0.2, 14), "#e0a63c", [0, 0, 0.02], [PI / 2, 0, 0]), part(ico(0.17, 1), "#ff7a8a", [0, 0, 0.12], [0, 0, 0], [1, 1, 0.75], KIND.gem)];
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * PI * 2 + PI / 2;
-      w.push(around(part(cyl(0.045, 0.06, q * 0.5, 8), "#e0a63c"), a, q * 0.25), part(stud(0.1), "#ffe07a", [Math.cos(a) * q * 0.51, Math.sin(a) * q * 0.51, 0]));
+      w.push(around(worn(part(cyl(0.045, 0.06, q * 0.5, 8), "#e0a63c"), (_, y) => (y < 0 ? 0.62 : 1.05)), a, q * 0.25), part(stud(0.1), "#ffe07a", [Math.cos(a) * q * 0.51, Math.sin(a) * q * 0.51, 0]));
     }
     wheel = mesh(w);
     wheel.position.z = 0.46;

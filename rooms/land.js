@@ -53,4 +53,6 @@ export function ground(x, z) {
   return h;
 }
 
-export const SAILS = MILLS.map(([x, z, turn]) => [x + Math.sin(turn) * 1.5, land(x, z) + 5.4, z + Math.cos(turn) * 1.5, turn]);
+// Where a mill's sails turn: how high, how far in front, and how far the shaft leans back so they clear the tower.
+export const HUB = { y: 5.55, z: 1.62, lean: 0.14 };
+export const SAILS = MILLS.map(([x, z, turn]) => [x + Math.sin(turn) * HUB.z, land(x, z) + HUB.y, z + Math.cos(turn) * HUB.z, turn]);

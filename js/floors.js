@@ -2,7 +2,7 @@
  * floor is one flat sheet. A corner's kind says which floor it is (FLOOR), and its fraction
  * (0 … 0.4) how much may happen there: nothing much in the middle, where he reads and
  * plays, and all of it along the walls. Lines fade before they are thinner than a pixel. */
-export const FLOOR = { vault: 9, stairs: 10, crystals: 11, forge: 12, bridge: 13, statues: 14 };
+export const FLOOR = { vault: 9, stairs: 10, crystals: 11, forge: 12, bridge: 13, statues: 14, garden: 15 };
 
 export const HEAD = `
 vec3 gDent; // how the pattern leans the floor
@@ -129,6 +129,19 @@ if (gKind > 8.5) {
     lean += (B.ba - 0.502) * 0.6;
     #endif
     gRough = 0.8;
+  } else if (gKind == 15.0) {
+    // The castle garden: grass in tufts, dry here and deep there, and a path that many feet have worn.
+    #ifndef LITE
+    vec4 T = texture2D(uNoise, p * vec2(0.62, 0.41));
+    c *= (0.52 + 0.5 * A.r + 0.5 * B.g) * mix(1.0, 0.55 + 0.9 * T.g, fine);
+    c = mix(c, c * vec3(1.9, 1.25, 0.75), smoothstep(0.52, 0.72, A.r + (B.r - 0.5) * 0.3) * 0.6);
+    lean = (B.ba - 0.502) * 0.7 + (T.ba - 0.502) * 0.8 * fine;
+    #endif
+    float along = (p.y - 12.3) * 0.34667, off = abs(p.x - 0.1 - sin(along) * 2.4);
+    float worn = (1.0 - smoothstep(1.3, 3.1, off + (A.r - 0.5) * 1.6 + (B.g - 0.5) * 0.9)) * smoothstep(10.4, 11.6, p.y);
+    vec3 earth = dot(c, vec3(0.3, 0.6, 0.1)) * vec3(2.3, 1.55, 1.15);
+    c = mix(c, earth, worn * 0.8);
+    gRough = 0.95;
   } else {
     // The Statue Hall: worn marble, broad slabs between narrow bands: nothing like a chessboard.
     float z = mod(p.y, 2.9), band = step(2.35, z);

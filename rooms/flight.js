@@ -9,7 +9,7 @@ import { mesh, merge, glowing, part, halo, cube as box, star } from "../js/kit.j
 import { outside, grain } from "../js/surface.js";
 import { mirror, noMirror } from "../js/mirror.js";
 import { outdoors, sun, skyDome, cloudCards } from "../js/outdoors.js";
-import { T, wrap, land, ground, SAILS } from "./land.js";
+import { T, wrap, land, ground, SAILS, HUB } from "./land.js";
 import { kingdom } from "./kingdom.js";
 import { rng } from "../js/rng.js";
 import { sfx } from "../js/audio.js";
@@ -86,7 +86,7 @@ export class Flight {
         for (const [x, y, z, turn] of SAILS) {
           const m = hang(sails, solid, i * T + x, k * T + z);
           m.position.y = y;
-          m.rotation.set(0, turn, 0, "YXZ");
+          m.rotation.set(-HUB.lean, turn, 0, "YXZ");
           this.sails.push(m);
         }
       }

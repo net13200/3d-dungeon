@@ -148,15 +148,36 @@ gDent = vec3(0.0);
     vec3 a = abs(vSide);
     vec2 uv = a.y > a.x && a.y > a.z ? vSpot.xz : (a.x > a.z ? vSpot.zy : vSpot.xy);
     vec4 L1 = texture2D(uNoise, uv * 0.12), L2 = texture2D(uNoise, uv * 0.045 + 0.4);
-    diffuseColor.rgb *= 0.5 + 0.6 * L1.g + 0.44 * L2.g;
     vec2 q = lean2(L1) * 1.3 + lean2(L2) * 1.0;
+    if (vKind > 11.2) {
+      // Straw: long thin stalks that run down the slope, in bundles.
+      vec2 along = normalize(vec2(-vSide.z, vSide.x) + 0.0001);
+      vec2 way = vec2(dot(vSpot.xz, along), vSpot.y);
+      vec4 T1 = texture2D(uNoise, way * vec2(0.42, 0.045)), T2 = texture2D(uNoise, way * vec2(0.13, 0.07) + 0.2);
+      diffuseColor.rgb *= 0.42 + 0.72 * T1.g + 0.4 * T2.g;
+      q = vec2(lean2(T1).x * 1.2, 0.0);
+    } else {
+      // Leaves: light and dark ones side by side, as far as they can be told apart.
+      vec4 L0 = texture2D(uNoise, uv * 0.42 + 0.7);
+      diffuseColor.rgb *= (0.5 + 0.6 * L1.g + 0.44 * L2.g) * (0.36 + 1.28 * L0.g);
+      q += lean2(L0) * 0.9;
+    }
     gDent = a.y > a.x && a.y > a.z ? vec3(q.x, 0.0, q.y) : a.x > a.z ? vec3(0.0, q.y, q.x) : vec3(q.x, q.y, 0.0);
   } else if (gKind == 10.0) {
-    float px = fwidth(vSpot.y) * 3.6, fade = 1.0 - smoothstep(0.25, 0.7, px);
-    float row = fract(vSpot.y * 3.6), id = floor(vSpot.y * 3.6);
+    float many = vKind > 10.2 ? 5.2 : 3.6;
+    float px = fwidth(vSpot.y) * many, fade = 1.0 - smoothstep(0.25, 0.7, px);
+    float row = fract(vSpot.y * many), id = floor(vSpot.y * many);
     float l = texture2D(uNoise, vec2(vSpot.x + vSpot.z, id * 3.7) * 0.11).g;
+    if (vKind > 10.2) {
+      // On a house every tile is seen: each lies over the gap between two below it.
+      vec2 along = normalize(vec2(-vSide.z, vSide.x));
+      float u = dot(vSpot.xz, along) * 3.4 + 0.5 * mod(id, 2.0), w = fwidth(dot(vSpot.xz, along)) * 3.4;
+      float seen = 1.0 - smoothstep(0.2, 0.6, w), gap = abs(fract(u) - 0.5);
+      l = mix(l, dot1(vec2(floor(u), id)), 0.7 * seen);
+      diffuseColor.rgb *= 1.0 - 0.45 * seen * smoothstep(0.42 - w, 0.47, gap);
+    }
     diffuseColor.rgb *= mix(1.0, (0.62 + 0.5 * smoothstep(0.0, 0.35, row)) * (0.68 + 0.64 * l), fade);
-    gBump = (1.0 - row) * 0.05 * fade;
+    gDent = vec3(0.0, (0.5 - row) * 0.3 * fade, 0.0); // each row leans over the next
   } else if (gKind == 0.0) {
     vec3 a = abs(vSide);
     vec2 uv = a.y > a.x && a.y > a.z ? vSpot.xz : (a.x > a.z ? vSpot.zy : vSpot.xy);
