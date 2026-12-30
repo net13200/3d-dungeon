@@ -63,7 +63,7 @@
     ["rooms/bridge.js", 10492, 3845],
     ["rooms/crystals.js", 20589, 6336],
     ["rooms/door.js", 7086, 2726],
-    ["rooms/flight.js", 11050, 4164],
+    ["rooms/flight.js", 11142, 4219],
     ["rooms/forge.js", 13781, 4829],
     ["rooms/growth.js", 6502, 2606],
     ["rooms/hall.js", 8349, 3459],

@@ -220,7 +220,8 @@ export class Flight {
       this.box.copy(box).translate(m.position);
       return !wet.some((b) => this.box.intersectsBox(this.near.copy(b).expandByVector(BANK))) || this.box.distanceToPoint(this.pos) > 80;
     });
-    mirror(renderer, this.scene, camera, [this.shade, this.sparkle, this.stars, this.hero.group, this.pal.group, ...away]);
+    // Nobody with bones is drawn here: on an iPhone, a figure drawn in both rounds was missing from the screen.
+    mirror(renderer, this.scene, camera, [this.shade, this.sparkle, this.stars, this.craft, ...away]);
     return true;
   }
   // Behind and above the dragon; always level, so nobody gets dizzy.
