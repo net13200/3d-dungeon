@@ -3,11 +3,12 @@
  * stone, metal, wood, skin and crystal can share a single draw call. All textures
  * are computed here; nothing is downloaded. */
 import * as THREE from "three";
+import * as open from "./outdoors.js";
 
-export const KIND = { clay: 0, metal: 1, wood: 2, stone: 3, soft: 4, gem: 5, glaze: 6, water: 7, paint: 8 };
+export const KIND = { clay: 0, metal: 1, wood: 2, stone: 3, soft: 4, gem: 5, glaze: 6, water: 7, paint: 8, land: 9, tiles: 10, leaf: 11 };
 export const LAMPS = 6;
 
-// Tileable noise: r coarse clouds, g fine grain.
+// Tileable noise: r coarse clouds, g fine grain, b and a how g slopes in x and y (0.5 is flat).
 function noiseTexture(n = 256) {
   let s = 7;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -32,7 +33,13 @@ function noiseTexture(n = 256) {
       const i = (y * n + x) * 4;
       d[i] = coarse(x, y) * 255;
       d[i + 1] = fine(x, y) * 255;
-      d[i + 3] = 255;
+    }
+  const g = (x, y) => d[(((y + n) % n) * n + ((x + n) % n)) * 4 + 1];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4;
+      d[i + 2] = Math.max(0, Math.min(255, 128 + (g(x + 1, y) - g(x - 1, y)) * 1.6));
+      d[i + 3] = Math.max(0, Math.min(255, 128 + (g(x, y + 1) - g(x, y - 1)) * 1.6));
     }
   const t = new THREE.DataTexture(d, n, n);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -124,6 +131,9 @@ uniform vec4 uLamps[${LAMPS}];
 uniform vec3 uLampColor;
 float gKind;
 float gBump;
+#ifdef OUTSIDE
+${open.HEAD}
+#endif
 `;
 const COLOR = `
 #include <color_fragment>
@@ -134,6 +144,9 @@ gKind = floor(vKind + 0.5);
 #endif
 gBump = 0.0;
 #ifndef LITE
+#ifdef OUTSIDE
+if (gKind < 6.5 && gKind != 0.0 && gKind != 4.0)
+#endif
 {
   vec3 a = abs(vSide);
   vec2 uv = a.y > a.x && a.y > a.z ? vSpot.xz : (a.x > a.z ? vSpot.zy : vSpot.xy);
@@ -158,6 +171,9 @@ gBump = 0.0;
   }
 }
 #endif
+#ifdef OUTSIDE
+${open.COLOR}
+#endif
 `;
 const ROUGH = `
 #include <metalnessmap_fragment>
@@ -169,6 +185,9 @@ else if (gKind == 5.0) roughnessFactor = 0.14;
 else if (gKind == 6.0) roughnessFactor = 0.72;
 else if (gKind == 7.0) roughnessFactor = 0.1;
 else if (gKind == 8.0) roughnessFactor = 0.45;
+#ifdef OUTSIDE
+${open.ROUGH}
+#endif
 `;
 const NORMAL = `
 #include <normal_fragment_maps>
@@ -183,11 +202,15 @@ const NORMAL = `
   normal = normalize(abs(det) * normal - slope);
 }
 #endif
+#ifdef OUTSIDE
+${open.NORMAL}
+#endif
 `;
 const LIGHT = `
 #include <aomap_fragment>
 {
   vec3 up = inverseTransformDirection(normal, viewMatrix);
+#ifndef OUTSIDE
   // Torches: warm pools of light on whatever is near.
   // Paint keeps its colour: a yellow door must never look orange.
   vec3 lamp = gKind == 8.0 ? vec3(0.45) : uLampColor;
@@ -199,6 +222,7 @@ const LIGHT = `
     warm += lamp * uLamps[i].w * face / (1.0 + q * 0.45) * (1.0 - smoothstep(30.0, 90.0, q));
   }
   reflectedLight.directDiffuse += diffuseColor.rgb * warm;
+#endif
   // Little light from the room reaches the foot of a wall or a leg.
   float foot = (1.0 - smoothstep(0.0, 1.3, vPlace.y)) * (1.0 - clamp(up.y, 0.0, 1.0)) * step(-0.4, vPlace.y);
   reflectedLight.indirectDiffuse *= 1.0 - 0.5 * foot;
@@ -207,6 +231,16 @@ const LIGHT = `
   else if (gKind == 8.0) totalEmissiveRadiance += diffuseColor.rgb * 0.2;
   else if (gKind == 5.0) totalEmissiveRadiance += diffuseColor.rgb * (0.28 + rim * 0.9);
 }
+#ifdef OUTSIDE
+${open.LIGHT}
+#endif
+`;
+const FOG = `
+#ifdef OUTSIDE
+${open.FOG}
+#else
+#include <fog_fragment>
+#endif
 `;
 
 const all = new Set();
@@ -218,7 +252,7 @@ export function lit(opts = {}, kind = null) {
   if (kind !== null) m.defines.FIXED_KIND = kind;
   if (lite) m.defines.LITE = "";
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared);
+    Object.assign(s.uniforms, shared, open.outdoors);
     const swap = (k, at, code) => (s[k] = s[k].replace(`#include <${at}>`, code));
     s.vertexShader = VERTEX_HEAD + s.vertexShader;
     swap("vertexShader", "begin_vertex", VERTEX);
@@ -228,12 +262,28 @@ export function lit(opts = {}, kind = null) {
     swap("fragmentShader", "metalnessmap_fragment", ROUGH);
     swap("fragmentShader", "normal_fragment_maps", NORMAL);
     swap("fragmentShader", "aomap_fragment", LIGHT);
+    swap("fragmentShader", "fog_fragment", FOG);
   };
   m.customProgramCacheKey = () => "castle";
   all.add(m);
   m.addEventListener("dispose", () => all.delete(m));
   return m;
 }
+// The same material in the open air (js/outdoors.js). Made once for each, then kept.
+const twins = new Map();
+export function outside(m) {
+  if (!all.has(m)) return m;
+  if (!twins.has(m)) {
+    const t = lit();
+    const { onBeforeCompile, customProgramCacheKey } = t;
+    t.copy(m);
+    Object.assign(t, { onBeforeCompile, customProgramCacheKey, defines: { ...m.defines, OUTSIDE: "" } });
+    twins.set(m, t);
+    m.addEventListener("dispose", () => (twins.delete(m), t.dispose()));
+  }
+  return twins.get(m);
+}
+export const grain = shared.uNoise;
 // Slow devices: no grain and no reflections.
 export function setLite(on) {
   if (on === lite) return;

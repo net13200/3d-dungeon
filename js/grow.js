@@ -24,7 +24,7 @@ export class Sheet {
       this.pos.push(...p[i]);
       this.nor.push(...(Array.isArray(n[0]) ? n[i] : n));
       this.col.push(...this.color(Array.isArray(c) && typeof c[0] !== "number" ? c[i] : c));
-      this.made.push(kind);
+      this.made.push(Array.isArray(kind) ? kind[i] : kind);
     }
   }
   quad(a, b, c, d, n, k, kind) {

@@ -98,6 +98,7 @@ async function enter() {
     if (lv) for (const r of Object.values(dungeon.store.state.rooms)) r.match.level = lv;
     dungeon.store.save();
   }, Number(process.env.LEVEL || 0));
+  await voiceKept(); // a reload cuts off a download, which WebKit reports as an error
   await page.reload();
   await ready();
   await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });

@@ -6,47 +6,60 @@ import { GreatDragon } from "../js/dragon.js";
 import { Hero, Hatchling } from "../js/actors.js";
 import { reduced } from "../js/engine.js";
 import { mesh, merge, glowing, part, halo, cube as box, star } from "../js/kit.js";
-import { lump } from "../js/grow.js";
+import { outside, grain } from "../js/surface.js";
+import { outdoors, sun, skyDome, cloudCards } from "../js/outdoors.js";
 import { T, wrap, land, ground, SAILS } from "./land.js";
 import { kingdom } from "./kingdom.js";
 import { rng } from "../js/rng.js";
 import { sfx } from "../js/audio.js";
 
 const PI = Math.PI;
-const SKY = "#c3dff0"; // the mist far away
+const MIST = "#d3e0ea"; // for the few things that js/outdoors.js does not draw
 const LOW = 9;
 
-// Deep blue above, warm mist at the horizon. It hangs still behind everything.
-function sky() {
+// The dragon's shape from above, soft at the edges, for its shadow. Its nose points up.
+let drawn = null;
+function shape() {
+  if (drawn) return drawn;
   const c = document.createElement("canvas");
-  c.width = 8;
-  c.height = 256;
+  c.width = c.height = 128;
   const g = c.getContext("2d");
-  const d = g.createLinearGradient(0, 0, 0, 256);
-  d.addColorStop(0, "#5fa8ea");
-  d.addColorStop(0.3, "#a5d3f5");
-  d.addColorStop(0.5, "#fbe8cf");
-  d.addColorStop(1, "#cfe6ef");
-  g.fillStyle = d;
-  g.fillRect(0, 0, 8, 256);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  g.fillRect(0, 0, 128, 128); // black: no shadow
+  // Only the blurred shadow of the drawing lands on the picture; the drawing itself is far outside it.
+  g.shadowColor = "#fff";
+  g.shadowBlur = 5;
+  g.shadowOffsetX = 400;
+  g.fillStyle = "#fff";
+  g.translate(64 - 400, 0);
+  const fill = (path) => (path(), g.fill());
+  const egg = (y, w, h) => fill(() => (g.beginPath(), g.ellipse(0, y, w, h, 0, 0, 7)));
+  egg(68, 8, 20), egg(44, 4, 14), egg(27, 5, 8);
+  for (const k of [-1, 1]) fill(() => (g.beginPath(), g.moveTo(k * 3, 24), g.lineTo(k * 12, 25), g.lineTo(k * 4, 31))); // ears
+  fill(() => (g.beginPath(), g.moveTo(-6, 82), g.quadraticCurveTo(0, 124, 3, 124), g.quadraticCurveTo(4, 100, 6, 82)));
+  for (const k of [-1, 1])
+    fill(() => {
+      g.beginPath();
+      g.moveTo(k * 5, 56), g.quadraticCurveTo(k * 24, 44, k * 36, 48), g.quadraticCurveTo(k * 52, 52, k * 59, 72);
+      g.quadraticCurveTo(k * 48, 64, k * 42, 76), g.quadraticCurveTo(k * 32, 66, k * 24, 78), g.quadraticCurveTo(k * 16, 68, k * 6, 74);
+    });
+  return (drawn = new THREE.CanvasTexture(c));
 }
 
 export class Flight {
   constructor() {
     this.scene = new THREE.Scene();
-    this.scene.background = sky();
-    this.mirror = 0.45;
-    this.scene.fog = new THREE.Fog(SKY, 48, 142);
+    this.scene.add(skyDome(grain));
+    this.mirror = 0.35;
+    this.scene.fog = new THREE.Fog(MIST, 60, 145);
     this.targets = [];
     this.busy = false;
-    this.scene.add(new THREE.HemisphereLight("#dcecff", "#8fae7a", 1.5));
-    const sun = new THREE.DirectionalLight("#ffe2b0", 2.9);
-    sun.position.set(-20, 40, 25);
-    this.scene.add(sun);
-    const { fields, lights, sails } = kingdom();
+    this.scene.add(new THREE.HemisphereLight("#dbe7ff", "#a0a878", 1.6));
+    const light = new THREE.DirectionalLight("#ffdca2", 3.3);
+    light.position.copy(sun).multiplyScalar(50);
+    this.scene.add(light);
+    const { fields, lights, sails, shadows, over } = kingdom();
+    outdoors.uShade.value = shadows;
+    outdoors.uBridge.value.set(...over);
     const solid = mesh(sails).material;
     const bright = glowing([part(box(1, 1, 1), "#fff")]).material;
     this.chunks = [];
@@ -71,17 +84,15 @@ export class Flight {
       }
     // Clouds and stars hang in the air and wrap round him.
     const r = rng(5);
-    const puff = merge([[0, 0, 0, 3.2], [2.9, -0.5, 0.4, 2.1], [-3, -0.4, 0.2, 2.3], [0.9, 1, -0.6, 2.1]].map(([x, y, z, s], i) => lump(s, "#ffffff", { seed: i, at: [x, y, z], squash: 0.62, rough: 0.2, fine: 1.6, detail: 2, foot: 0.86, deep: 0.04 })));
-    const put = (geo, mat, n, low, high) => {
-      const m = new THREE.InstancedMesh(geo, mat, n);
+    const put = (m, n, low, high) => {
       m.frustumCulled = false;
       m.spots = Array.from({ length: n }, () => ({ x: (r.next() - 0.5) * T, y: low + r.next() * (high - low), z: (r.next() - 0.5) * T, off: 0 }));
       m.spots.forEach((p) => (p.y += ground(p.x, p.z)));
       this.scene.add(m);
       return m;
     };
-    this.clouds = put(puff, new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#9fb8d8", emissiveIntensity: 0.5 }), 26, 25, 34);
-    this.stars = put(part(star(1.3), "#ffe25a"), bright, 30, 10, 17);
+    this.clouds = put(cloudCards(26), 26, 15, 27);
+    this.stars = put(new THREE.InstancedMesh(part(star(1.3), "#ffe25a"), bright, 30), 30, 10, 17);
     this.dragon = new GreatDragon();
     this.dragon.up = 1;
     this.dragon.flying = true;
@@ -98,9 +109,11 @@ export class Flight {
     this.sparkle = halo("#fff2a0", 6, 0);
     this.scene.add(this.sparkle);
     // His shadow on the land below: it shows how high he is.
-    this.shade = new THREE.Mesh(new THREE.RingGeometry(0.01, 4.4, 20, 3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: "#1f4a3a", transparent: true, opacity: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+    this.shade = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 12.5, 11, 11).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: "#1c2f3c", alphaMap: shape(), transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: false }));
+    this.flat = this.shade.geometry.attributes.position.array.slice();
     this.shade.frustumCulled = false;
     this.scene.add(this.shade);
+    this.scene.traverse((o) => o.isMesh && (o.material = outside(o.material)));
     this.yaw = PI; // towards the castle
     this.want = { x: 0, y: 0 };
     this.now = { x: 0, y: 0 };
@@ -142,7 +155,8 @@ export class Flight {
       const { center, radius } = m.geometry.boundingSphere;
       m.visible = Math.hypot(m.position.x + center.x - pos.x, m.position.z + center.z - pos.z) < 130 + radius * 0.6;
     }
-    this.shadow(pos.x + 4, pos.z - 5);
+    // A little ahead of him, where it can be seen whichever way he flies.
+    this.shadow(pos.x - sun.x * 3 + Math.sin(this.yaw) * 9, pos.z - sun.z * 3 + Math.cos(this.yaw) * 9);
     this.sails.forEach((m) => (m.rotation.z = t * (calm ? 0.25 : 0.7)));
     this.dragon.tick(dt, calm ? t * 0.6 : t, now.x);
     this.hero.tick(dt, t);
@@ -154,7 +168,12 @@ export class Flight {
   // The shadow lies on the hills: every point of it has the height of the land there.
   shadow(x, z) {
     const a = this.shade.geometry.attributes.position;
-    for (let i = 0; i < a.count; i++) a.setY(i, land(x + a.getX(i), z + a.getZ(i)) + 0.2);
+    const [s, c] = [Math.sin(this.yaw + PI), Math.cos(this.yaw + PI)];
+    for (let i = 0; i < a.count; i++) {
+      const [px, pz] = [this.flat[i * 3], this.flat[i * 3 + 2]];
+      const [u, w] = [px * c + pz * s, pz * c - px * s];
+      a.setXYZ(i, u, Math.max(0, land(x + u, z + w)) + 0.2, w);
+    }
     a.needsUpdate = true;
     this.shade.position.set(x, 0, z);
   }
@@ -165,8 +184,8 @@ export class Flight {
       const z = this.pos.z + wrap(p.z - this.pos.z);
       const y = p.y + (ring ? Math.sin(t * 1.5 + i) * 0.4 : 0);
       o.position.set(x, y, z);
-      o.rotation.y = ring ? t * 1.2 + i : i;
-      o.scale.setScalar(ring && p.off > t ? 0.001 : ring ? 1 : 1 + (i % 4) * 0.25);
+      o.rotation.y = ring ? t * 1.2 + i : 0;
+      o.scale.setScalar(ring && p.off > t ? 0.001 : ring ? 1 : 6.5 + (i % 4) * 1.6);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
       if (ring && p.off <= t && Math.hypot(x - this.pos.x, (y - this.pos.y) * 0.7, z - this.pos.z) < 4.6) {
