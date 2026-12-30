@@ -51,6 +51,9 @@ export class Hall extends Walk {
     this.free = free;
     this.stone = pale(theme.wall);
     lights(this.scene, { reach: 9 });
+    this.torchPower = theme.fire;
+    this.moon = [-9.4, 6.6, -3.6, 1.5];
+    this.litArea = [0, 0.8, 4.8, 5.2];
     const s = [...roomFloor(id, { w: 50.4, d: 21.6, at: 6, back: -4.2, calm: 3.4 })];
     s.push(...wall(50, 20, theme.wall, 3).map((g) => g.translate(0, 0, -4.2)));
     // Something from the room itself lies in the corners.

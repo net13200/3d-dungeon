@@ -42,6 +42,9 @@ export class Room {
     this.gems = session.single ? [] : this.door.gems();
     this.build();
   }
+  get litArea() {
+    return [0, 0.5, this.wide ? 10 : 6, 7.5];
+  }
   get wide() {
     return landscape();
   }
@@ -51,6 +54,8 @@ export class Room {
   }
   // Floor and back wall in the room's colours. back: z of the wall.
   hall({ w = 40, d = 34, back = -8.6, gap, extra = [], pillars, windows } = {}) {
+    this.moon = [0, 6.6, back + 0.6, 1];
+    this.torchPower = this.theme.fire;
     const { stones, panes, beams } = dressing(this.theme.wall, back, { pillars, windows });
     const g = [...roomFloor(this.id, { w, d, back, gap }), ...wall(w, 11.2, this.theme.wall, 5).map((q) => q.translate(0, 0, back)), ...stones, ...extra];
     const { parts, shine } = growth(this.id, { w: Math.min(w, 26), back });

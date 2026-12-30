@@ -11,7 +11,11 @@ export const outdoors = {
   uSunColor: { value: new THREE.Color("#ffd08a") },
   uShade: { value: null }, // shadows of all that stands on the land, drawn once
   uBridge: { value: new THREE.Vector2(0, 0) },
+  uMirror: { value: new THREE.DataTexture(new Uint8Array([190, 220, 245, 255]), 1, 1) }, // js/mirror.js
+  uMirrored: { value: 0 },
+  uScreen: { value: new THREE.Vector2(1, 1) },
 };
+outdoors.uMirror.value.needsUpdate = true;
 export const sun = SUN;
 
 // What the air looks like in a direction, as it is on the screen: blue above, pale below, gold round the sun.
@@ -25,7 +29,10 @@ vec3 haze(vec2 d) {
 export const HEAD = `
 uniform vec3 uSunColor;
 uniform sampler2D uShade;
-uniform vec2 uBridge;
+uniform vec2 uBridge, uScreen;
+uniform sampler2D uMirror;
+uniform float uMirrored;
+float gFoam;
 float gShade;
 vec3 gDent; // how the pattern leans the surface, in the world
 vec2 lean2(vec4 t) { return t.ba - 0.502; }
@@ -43,6 +50,7 @@ vec3 spots(vec2 p, float size, float px) {
 // Kinds: 9 land (its fraction says how bare it is), 10 roof tiles, 11 leaves and crops, 7 water (its fraction: how deep).
 export const COLOR = `
 gShade = 1.0;
+gFoam = 0.0;
 gDent = vec3(0.0);
 {
   vec2 g = vSpot.xz / ${TILE}.0;
@@ -131,6 +139,7 @@ gDent = vec3(0.0);
     float pier = (1.0 - smoothstep(0.05, 0.45, abs(abs(at.x) - 2.05) + (w3 - 0.5) * 1.1)) * (1.0 - smoothstep(2.2, 3.4, abs(at.y)));
     float foam = clamp(bank + line + pier * 0.45, 0.0, 1.0);
     c = mix(c, vec3(0.86, 0.95, 0.97), foam * (0.7 + 0.3 * w3));
+    gFoam = foam;
     diffuseColor.rgb = c;
     gShade = mix(0.6, 1.0, texture2D(uShade, g + 0.5).r);
   }
@@ -165,6 +174,7 @@ export const LIGHT = `
 {
   reflectedLight.directDiffuse *= gShade;
   reflectedLight.directSpecular *= gKind == 7.0 ? gShade * 0.4 : gShade; // the lake shines, but does not dazzle
+  if (gKind == 7.0) reflectedLight.indirectSpecular *= 0.15; // the mirror does it better
   reflectedLight.indirectDiffuse *= mix(0.82, 1.0, gShade);
   vec3 n = inverseTransformDirection(normal, viewMatrix), V = normalize(cameraPosition - vPlace);
   float back = max(0.0, 0.35 - dot(V, uSun)), edge = pow(1.0 - max(0.0, dot(n, V)), 3.0);
@@ -188,6 +198,14 @@ export const FOG = `
   vec3 ray = vPlace - cameraPosition;
   float far = length(ray.xz);
   vec3 mist = haze(ray.xz);
+  if (gKind == 7.0) {
+    // What stands on the bank and the sky above, broken by the ripples; more of it the flatter he looks.
+    vec2 at = gl_FragCoord.xy / uScreen;
+    at = vec2(at.x, 1.0 - at.y) + gDent.xz * vec2(0.16, 0.42) * min(1.0, 26.0 / length(ray));
+    vec3 seen = mix(mix(mist, vec3(0.45, 0.70, 0.95), 0.6), texture2D(uMirror, clamp(at, 0.002, 0.998)).rgb, uMirrored);
+    float flatly = 1.0 - abs(ray.y) / length(ray);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, seen, (0.2 + 0.62 * smoothstep(0.2, 0.95, flatly)) * (1.0 - gFoam * 0.85));
+  }
   float k = 1.0 - exp(-pow(far * 0.0078, 2.6));
   #ifndef LITE
   // Low mist lies on the water and in the valleys.
@@ -208,7 +226,7 @@ export function skyDome(noise) {
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: false,
-    vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = 0.0; }",
     // The land ends some 12 degrees below the true horizon, so the sky begins there and the sun hangs just above it.
     fragmentShader: `varying vec3 vDir; uniform sampler2D uNoise; ${AIR}
       void main() {

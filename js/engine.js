@@ -1,7 +1,7 @@
 /* Renderer, camera, input, animation clock and automatic quality. Rooms are
  * "views": { scene, targets, area?, frame(), tick(dt, t), tapFloor?(x, z), dragFrom?(target) }. */
 import * as THREE from "three";
-import { reflections, setLamps, setLite, clock } from "./surface.js";
+import { reflections, setLamps, setLite, setMoon, clock } from "./surface.js";
 
 const PITCH = (56 * Math.PI) / 180;
 const FOV = 34;
@@ -86,7 +86,8 @@ function watch(ms) {
     applyQuality();
   }
 }
-export const stats = () => ({ quality, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+let extra = [0, 0]; // what a reflection in water added
+export const stats = () => ({ quality, calls: renderer.info.render.calls + extra[0], triangles: renderer.info.render.triangles + extra[1] });
 
 // ---------- Camera ----------
 const P = new THREE.Vector3();
@@ -177,9 +178,10 @@ function frame(now) {
 const spot = new THREE.Vector3();
 function lamps(t) {
   if (view.lamps) return view.lamps;
+  const fire = view.torchPower ?? 1; // every room burns differently
   const list = (view.torches || []).map((f, i) => {
     f.getWorldPosition(spot);
-    return { x: spot.x, y: spot.y + 0.7, z: spot.z + 0.7, power: 2.6 + Math.sin(t * 5.3 + i * 2) * 0.18 + Math.sin(t * 9 + i) * 0.12 };
+    return { x: spot.x, y: spot.y + 0.7, z: spot.z + 0.7, power: (2.6 + Math.sin(t * 5.3 + i * 2) * 0.18 + Math.sin(t * 9 + i) * 0.12) * fire };
   });
   if (list.length <= 6) return list;
   return list.filter((_, i) => i % 2 === 0).map((a, i) => ({ x: (a.x + list[i * 2 + 1].x) / 2, y: a.y, z: (a.z + list[i * 2 + 1].z) / 2, power: a.power }));
@@ -198,14 +200,22 @@ function step(dt) {
   if (!view) return;
   view.tick(dt, time);
   clock(time);
-  setLamps(lamps(time));
+  setLamps(lamps(time), view.torchPower);
   if (view.follows) aim();
   if (view.pilot) view.pilot(camera, dt, time);
   else if (!landed) {
     camera.position.copy(goal);
     landed = true;
   } else camera.position.lerp(goal, 1 - Math.exp(-dt * 3.2));
-  if (!lost) renderer.render(view.scene, camera);
+  setMoon(view.moon, view.litArea);
+  if (lost) return;
+  extra = [0, 0];
+  if (view.reflect) {
+    camera.updateMatrixWorld();
+    const { render } = renderer.info;
+    if (view.reflect(renderer, camera, !LEVELS[quality].lite)) extra = [render.calls, render.triangles];
+  }
+  renderer.render(view.scene, camera);
 }
 export function run(on) {
   if (on === running) return;

@@ -494,12 +494,13 @@ const beam = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true
 // Cut stone round doors and windows is a little lighter than the wall.
 export const pale = (wall) => shade(wall, 1.3);
 export const THEMES = {
-  vault: { bg: "#1a1430", floor: "#6d5a86", wall: "#7b6590", rug: "#b0506a" },
-  stairs: { bg: "#16203c", floor: "#8296bb", wall: "#5f77a3", rug: "#4f6fc0" },
-  crystals: { bg: "#1c1238", floor: "#6b5c94", wall: "#5e4a8c", rug: "#8a4fb8" },
-  forge: { bg: "#2a1626", floor: "#93604f", wall: "#7d5560", rug: "#c2603a" },
-  bridge: { bg: "#101c2e", floor: "#6a8480", wall: "#456a70", rug: "#3f8a66" },
-  statues: { bg: "#1b1a30", floor: "#857d90", wall: "#77739a", rug: "#6a639c" },
+  // fire: how strong its torches are.
+  vault: { fire: 1, bg: "#1a1430", floor: "#6d5a86", wall: "#7b6590", rug: "#b0506a" },
+  stairs: { fire: 0.5, bg: "#16203c", floor: "#8296bb", wall: "#5f77a3", rug: "#4f6fc0" },
+  crystals: { fire: 0.75, bg: "#1c1238", floor: "#6b5c94", wall: "#5e4a8c", rug: "#8a4fb8" },
+  forge: { fire: 1.7, bg: "#2a1626", floor: "#93604f", wall: "#7d5560", rug: "#c2603a" },
+  bridge: { fire: 0.7, bg: "#101c2e", floor: "#6a8480", wall: "#456a70", rug: "#3f8a66" },
+  statues: { fire: 0.85, bg: "#1b1a30", floor: "#857d90", wall: "#77739a", rug: "#6a639c" },
 };
 export const CHAMBER_COLORS = { door: "#e39a4f", twist: "#a9c3e8", treasure: "#ffd257" };
 // A woven rug with a golden border.

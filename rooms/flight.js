@@ -7,6 +7,7 @@ import { Hero, Hatchling } from "../js/actors.js";
 import { reduced } from "../js/engine.js";
 import { mesh, merge, glowing, part, halo, cube as box, star } from "../js/kit.js";
 import { outside, grain } from "../js/surface.js";
+import { mirror, noMirror } from "../js/mirror.js";
 import { outdoors, sun, skyDome, cloudCards } from "../js/outdoors.js";
 import { T, wrap, land, ground, SAILS } from "./land.js";
 import { kingdom } from "./kingdom.js";
@@ -17,6 +18,7 @@ const PI = Math.PI;
 const MIST = "#d3e0ea"; // for the few things that js/outdoors.js does not draw
 const LOW = 9;
 
+const BANK = new THREE.Vector3(3, 40, 3); // so far from the water things still show in it
 // The dragon's shape from above, soft at the edges, for its shadow. Its nose points up.
 let drawn = null;
 function shape() {
@@ -57,12 +59,14 @@ export class Flight {
     const light = new THREE.DirectionalLight("#ffdca2", 3.3);
     light.position.copy(sun).multiplyScalar(50);
     this.scene.add(light);
-    const { fields, lights, sails, shadows, over } = kingdom();
+    const { fields, lights, sails, shadows, over, pools } = kingdom();
     outdoors.uShade.value = shadows;
     outdoors.uBridge.value.set(...over);
     const solid = mesh(sails).material;
     const bright = glowing([part(box(1, 1, 1), "#fff")]).material;
     this.chunks = [];
+    this.pools = [];
+    [this.box, this.near] = [new THREE.Box3(), new THREE.Box3()];
     this.sails = [];
     const hang = (geo, mat, x, z) => {
       const m = new THREE.Mesh(geo, mat);
@@ -73,7 +77,11 @@ export class Flight {
     };
     for (let i = -1; i <= 1; i++)
       for (let k = -1; k <= 1; k++) {
-        for (const f of fields) this.chunks.push(hang(f, solid, i * T, k * T));
+        fields.forEach((f, n) => {
+          const m = hang(f, solid, i * T, k * T);
+          this.chunks.push(m);
+          if (pools[n]) this.pools.push([m, pools[n].clone().translate(m.position)]);
+        });
         this.chunks.push(hang(lights, bright, i * T, k * T));
         for (const [x, y, z, turn] of SAILS) {
           const m = hang(sails, solid, i * T + x, k * T + z);
@@ -199,6 +207,21 @@ export class Flight {
       }
     });
     m.instanceMatrix.needsUpdate = true;
+  }
+  // Drawn before the picture itself, when there is water in it: what the water shows.
+  reflect(renderer, camera, fine) {
+    const seen = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const wet = this.pools.filter(([m, b]) => m.visible && b.distanceToPoint(this.pos) < 80 && seen.intersectsBox(b)).map(([, b]) => b);
+    if (!fine || !wet.length) return noMirror(), false;
+    // Only what stands close to that water, not the whole land.
+    const away = this.chunks.filter((m) => {
+      if (!m.visible) return false;
+      const box = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox);
+      this.box.copy(box).translate(m.position);
+      return !wet.some((b) => this.box.intersectsBox(this.near.copy(b).expandByVector(BANK))) || this.box.distanceToPoint(this.pos) > 80;
+    });
+    mirror(renderer, this.scene, camera, [this.shade, this.sparkle, this.stars, this.hero.group, this.pal.group, ...away]);
+    return true;
   }
   // Behind and above the dragon; always level, so nobody gets dizzy.
   pilot(camera) {

@@ -88,15 +88,26 @@ const shared = {
   uTime: { value: 0 },
   uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uLampColor: { value: new THREE.Color("#ff9d4a") },
+  uFire: { value: 1 },
+  uMoon: { value: new THREE.Vector4(0, 0, 0, 0) }, // a window: x, y, z and how bright
+  uMoonColor: { value: new THREE.Color("#7fb0ff") },
+  uCalm: { value: new THREE.Vector4(0, 0, 99, 99) }, // where he plays: x, z and how far it goes both ways
 };
 export const clock = (t) => (shared.uTime.value = t);
 // list: [{ x, y, z, power }], at most six. They light what is near them, without shadows.
-export function setLamps(list) {
+export function setLamps(list, fire = 1) {
+  shared.uFire.value = fire;
   shared.uLamps.value.forEach((v, i) => {
     const l = list[i];
     if (l) v.set(l.x, l.y, l.z, l.power ?? 1);
     else v.set(0, -99, 0, 0);
   });
+}
+
+// The window that lights edges from behind, and the bright place in the middle of a room.
+export function setMoon(moon = [0, 0, 0, 0], calm = [0, 0, 99, 99]) {
+  shared.uMoon.value.fromArray(moon);
+  shared.uCalm.value.fromArray(calm);
 }
 
 const VERTEX_HEAD = `
@@ -129,7 +140,9 @@ varying vec3 vPlace;
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform vec4 uLamps[${LAMPS}];
-uniform vec3 uLampColor;
+uniform vec3 uLampColor, uMoonColor;
+uniform vec4 uMoon, uCalm;
+uniform float uFire;
 float gKind;
 float gBump;
 #ifdef OUTSIDE
@@ -224,7 +237,8 @@ const LIGHT = `
 #ifndef OUTSIDE
   // Torches: warm pools of light on whatever is near.
   // Paint keeps its colour: a yellow door must never look orange.
-  vec3 lamp = gKind == 8.0 ? vec3(0.45) : uLampColor;
+  // It and the stones with letters have the same light in every room.
+  vec3 lamp = gKind == 8.0 ? vec3(0.45 / uFire) : gKind == 6.0 ? uLampColor / uFire : uLampColor;
   vec3 warm = vec3(0.0);
   for (int i = 0; i < ${LAMPS}; i++) {
     vec3 d = uLamps[i].xyz - vPlace;
@@ -233,12 +247,29 @@ const LIGHT = `
     warm += lamp * uLamps[i].w * face / (1.0 + q * 0.45) * (1.0 - smoothstep(30.0, 90.0, q));
   }
   reflectedLight.directDiffuse += diffuseColor.rgb * warm;
+  if (uMoon.w > 0.0 && gKind != 8.0 && gKind != 6.0) {
+    // The corners are darker than the place where he plays.
+    float out1 = length((vPlace.xz - uCalm.xy) / uCalm.zw);
+    float dusk = 1.0 - 0.5 * smoothstep(0.75, 1.7, out1);
+    reflectedLight.indirectDiffuse *= dusk;
+    reflectedLight.directDiffuse *= dusk;
+    // The window: cool light on the edges that turn towards it, and a little on what lies below.
+    vec3 w = uMoon.xyz - vPlace;
+    float q = dot(w, w);
+    w /= sqrt(q);
+    float edge = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 2.2);
+    float near = uMoon.w / (1.0 + q * 0.012), to = dot(up, w);
+    reflectedLight.directDiffuse += uMoonColor * (diffuseColor.rgb * 0.7 + 0.14) * edge * (gKind == 3.0 ? 0.35 : 1.0) * smoothstep(-0.1, 0.7, to) * near * 4.2;
+    #ifndef LITE
+    reflectedLight.directDiffuse += uMoonColor * diffuseColor.rgb * max(0.0, to) * near * 0.6;
+    #endif
+  }
 #endif
   // Little light from the room reaches the foot of a wall or a leg.
   float foot = (1.0 - smoothstep(0.0, 1.3, vPlace.y)) * (1.0 - clamp(up.y, 0.0, 1.0)) * step(-0.4, vPlace.y);
   reflectedLight.indirectDiffuse *= 1.0 - 0.5 * foot;
   float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0);
-  if (gKind == 4.0) totalEmissiveRadiance += (diffuseColor.rgb * 0.5 + vec3(0.12, 0.09, 0.2)) * rim * 0.75;
+  if (gKind == 4.0) totalEmissiveRadiance += (diffuseColor.rgb * 0.5 + vec3(0.12, 0.09, 0.2)) * rim * (uMoon.w > 0.0 ? 0.4 : 0.75);
   else if (gKind == 8.0) totalEmissiveRadiance += diffuseColor.rgb * 0.2;
   else if (gKind == 5.0) totalEmissiveRadiance += diffuseColor.rgb * (0.28 + rim * 0.9);
 }

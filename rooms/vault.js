@@ -180,6 +180,8 @@ export class Vault {
     this.busy = false;
     this.gone = false;
     lights(this.scene, { reach: 12, at: [0, 0, 0] });
+    this.moon = [-9.5, 6.6, -9.8, 1.6];
+    this.litArea = [0, 0.5, 8, 7.5];
     this.dial = [0, 0, 0];
     this.touched = [false, false, false];
     this.build();

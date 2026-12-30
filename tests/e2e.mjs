@@ -381,10 +381,10 @@ try {
   const from = await G(() => dungeon.engine.viewNow().yaw);
   await page.mouse.move(width * 0.9, height * 0.3);
   await page.mouse.down();
-  await page.waitForTimeout(3000);
+  // Waits for the turn, not for the clock: a slow computer draws fewer pictures in a second.
+  await until((from) => dungeon.engine.viewNow().yaw < from - 0.2, from, 20000);
   await shot("dragon-4-turn");
   await page.mouse.up();
-  assert.ok((await G(() => dungeon.engine.viewNow().yaw)) < from - 0.2, "steers to the right");
   const calls = await G(() => dungeon.engine.stats());
   assert.ok(calls.calls < 150, `${calls.calls} draw calls`);
   await page.click("#b-home");

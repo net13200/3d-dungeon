@@ -21,6 +21,8 @@ export class Lair extends Walk {
     const blocks = [...TALL.map(([x, z]) => ({ x, z, r: 0.75 })), { x: 0, z: -3.8, r: 2.6 }];
     super({ area: { inside: (x, z) => Math.abs(x) < 6.6 && z > -1.6 && z < 6.6, blocks }, background: "#1c1436" });
     lights(this.scene, { reach: 11, at: [0, 0, 0] });
+    this.moon = [0, 6.6, -7.8, 1];
+    this.litArea = [0, 0.5, 7, 7];
     const s = [...floorTiles(36, 26, 1.35, "#75659e", () => true, (x, z) => (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 5.5) / 9))) * Math.min(1, 0.6 + Math.max(0, z + 9.4) * 0.14)).map((g) => g.translate(0, 0, 1)), ...wall(36, 11.2, "#64538f", 9).map((g) => g.translate(0, 0, -8.4))];
     s.push(part(cyl(4.3, 4.6, 0.3, 28), "#8b7cba", [0, 0.1, -3.8], [0, 0, 0], [1, 1, 0.72]), part(cyl(3.9, 4.1, 0.2, 28), "#b0506a", [0, 0.24, -3.8], [0, 0, 0], [1, 1, 0.72]));
     // Moonlight, ivy and gold on the wall; stones round his bed, and his hoard behind it.

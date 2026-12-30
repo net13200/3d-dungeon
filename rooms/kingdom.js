@@ -211,5 +211,7 @@ export function kingdom() {
   // The sails of a mill, turning about z.
   const cloth = [part(cyl(0.22, 0.22, 0.4, 8), "#7a4b2e", [0, 0, 0], [PI / 2, 0, 0])];
   for (let i = 0; i < 4; i++) cloth.push(part(box(0.1, 3.4, 0.1), "#7a4b2e", [0, 1.7, 0]).rotateZ((i * PI) / 2), part(box(0.75, 2.6, 0.05), "#fff6e4", [0.4, 2, 0]).rotateZ((i * PI) / 2));
-  return (made = { shadows: shade(tall, lies), over: [roadX(over), over], fields: pieces.map((l) => merge(l)), lights: glowing(lights).geometry, sails: merge(cloth) });
+  // Where each piece has water, so nobody draws a reflection that is not in sight.
+  const pools = water.map((s) => (s.pos.length ? new THREE.Box3().setFromArray(s.pos.flat()) : null));
+  return (made = { pools, shadows: shade(tall, lies), over: [roadX(over), over], fields: pieces.map((l) => merge(l)), lights: glowing(lights).geometry, sails: merge(cloth) });
 }
