@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or phones keep the old version. */
-const CACHE = "dragon-dungeon-v15";
+const CACHE = "dragon-dungeon-v16";
 const VOICE = "dragon-dungeon-voice"; // js/voice.js keeps the voice packs here itself
 const SHELL = [
   "./",
@@ -88,11 +88,12 @@ const SHELL = [
   "fonts/noto-sans-hebrew-latin.woff2",
 ];
 
+// "reload": from the site itself, or a file of the last version could come from the browser's own cache and stay.
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -108,6 +109,9 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || e.request.url.endsWith(".pack")) return;
+  const url = new URL(e.request.url);
+  if (url.search === "?now") return; // js/voice.js, newest()
+  if (url.pathname.endsWith("/listen.html")) return e.respondWith(fetch(url, { cache: "no-cache" })); // never an old one
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(
       (hit) =>

@@ -32,11 +32,18 @@ export function find(clips, text) {
 let list = null;
 const packs = new Map(); // name → promise of its bytes
 let asked = null;
-const ready = () =>
-  (asked ??= fetch(HOME + "clips.json")
+const ready = (file = "clips.json", cache = "default") =>
+  (asked ??= fetch(HOME + file, { cache })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error("voice: " + r.status))))
     .then((l) => (list = l))
     .catch((e) => ((asked = null), console.warn(e))));
+
+/* For listen.html: the list as it is on the site now, not the one kept for offline play. */
+export async function newest() {
+  asked = null;
+  await ready("clips.json?now", "no-cache");
+  return list;
+}
 
 async function get(file) {
   const store = await globalThis.caches?.open(CACHE).catch(() => null);
