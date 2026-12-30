@@ -17,7 +17,7 @@ export function blank() {
   return {
     version: 1,
     child: null, // { name, gender: "m" | "f" }
-    settings: { rate: 0.85, music: true, voice: true, captions: false, openAll: false, pron: {} },
+    settings: { rate: 0.85, music: true, voice: true, captions: false, openAll: false },
     session: 0,
     met: {}, // first-time explanations already heard
     items: [], // cosmetics
@@ -33,7 +33,6 @@ export function repair(s) {
   if (!s || typeof s !== "object" || s.version !== 1 || !s.rooms) throw new Error("not a save of this game");
   const b = blank();
   const out = { ...b, ...s, settings: { ...b.settings, ...s.settings } };
-  if (!out.settings.pron || typeof out.settings.pron !== "object") out.settings.pron = {};
   if (!Array.isArray(out.log)) out.log = [];
   if (!Array.isArray(out.items)) out.items = [];
   out.finale = { ...b.finale, ...s.finale };

@@ -1,6 +1,7 @@
 // The way through the castle: title → hub → a room's hall → a chamber, and back.
 import * as store from "./store.js";
 import * as audio from "./audio.js";
+import { load as loadVoice } from "./voice.js";
 import * as ui from "./ui.js";
 import * as engine from "./engine.js";
 import { piece } from "./phrases.js";
@@ -40,8 +41,8 @@ function speak(...list) {
   return audio.say(pieces);
 }
 function applySettings() {
-  const { rate, music, voice, pron } = store.state.settings;
-  audio.setSound({ rate, music, voice, pron });
+  const { rate, music, voice } = store.state.settings;
+  audio.setSound({ rate, music, voice });
   store.save();
   engine.setInsets(ui.insets());
 }
@@ -259,7 +260,7 @@ function title() {
   });
 }
 async function greet() {
-  const hello = [piece("hello"), { key: "name", text: store.state.child.name + "." }];
+  const hello = [piece("hello"), { key: "name", text: store.state.child.name + ".", quiet: true }];
   if (store.state.met.hub) return speak(...hello, "hubWhere");
   if (await speak(...hello, "intro")) {
     store.state.met.hub = true;
@@ -279,7 +280,7 @@ function begin() {
 // ---------- Start ----------
 ui.setupHud();
 applySettings();
-document.addEventListener("pointerdown", () => audio.unlock());
+for (const e of ["pointerdown", "click"]) document.addEventListener(e, () => audio.unlock());
 document.addEventListener("visibilitychange", () => {
   engine.run(!document.hidden);
   audio.sleep(document.hidden);
@@ -293,9 +294,15 @@ await Promise.race([Promise.all([document.fonts.load("800 20px 'Noto Sans Hebrew
 begin();
 engine.run(!document.hidden);
 document.documentElement.dataset.ready = "1";
+loadVoice(gender());
+window.addEventListener("online", () => loadVoice(gender()));
+audio.whenHeard(() => {
+  ui.caption();
+  engine.setInsets(ui.insets());
+});
 if (new URLSearchParams(location.search).has("debug")) {
   const fast = new URLSearchParams(location.search).has("fast");
   engine.holdQuality(fast ? 3 : 0);
-  if (fast) audio.readFast();
+  if (fast && !new URLSearchParams(location.search).has("aloud")) audio.readFast();
   window.dungeon = { engine, store, audio, hub, hall, chamber, lair, bell, flight, sign: () => lastSign };
 }

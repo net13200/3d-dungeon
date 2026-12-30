@@ -1,14 +1,12 @@
 /* Everything the hatchling says. A string, or { m, f } by how the child is addressed.
- * Spoken with the fixed key "p.<name>" (or "p.<name>.m" / ".f"), so a checked
- * recording can replace the device voice later: add the key to RECORDINGS and
- * the file to audio/. `pic` is shown beside the text when there is no Hebrew voice.
+ * Each has a recorded clip: after changing one, run tools/voice/build.py (see
+ * README). `pic` is shown beside the text when captions are on.
  *
  * Phrases marked src come from Math-kids2 or Spelling-bee and were already checked. All others
  * are new: they are listed in CONTENT-REVIEW.md, and REVIEWED holds the names
  * a parent has approved. */
 import { words } from "./numbers.js";
 
-export const RECORDINGS = {}; // key → file under audio/ (none yet)
 export const REVIEWED = new Set([]);
 
 const mf = (m, f) => ({ m, f });
@@ -112,7 +110,7 @@ export const PHRASES = {
   stTens: { pic: "🔟👀", t: mf("כִּמְעַט! בְּדֹק אֶת הָעֲשָׂרוֹת.", "כִּמְעַט! בִּדְקִי אֶת הָעֲשָׂרוֹת.") },
   stUnits: { pic: "👀🔟", t: "קֹדֶם מַשְׁלִימִים לַעֲשֶׂרֶת, וְאַחַר כָּךְ לְמֵאָה." },
   stJump: { pic: "🔢", t: "הַקְּפִיצָה הִיא" },
-  stFrom: { pic: "🪜", t: "מִתְחִילִים בְּ־" },
+  stFrom: { pic: "🪜", t: "מַתְחִילִים עִם" },
   stMinus: { pic: "➖", t: "פָּחוֹת" },
   stPlus: { pic: "➕", t: "וְעוֹד" },
   stIs: { pic: "🟰", t: "זֶה" },
@@ -147,7 +145,6 @@ export const PHRASES = {
   foMissing: { pic: "🔤➕", t: "חֲסֵרָה אוֹת." },
   foExtra: { pic: "🔤➖", t: "יֵשׁ אוֹת מְיֻתֶּרֶת." },
   foListen: { pic: "👂", t: mf("הַקְשֵׁב לַמִּלָּה לְאַט, וּכְתֹב כׇּל צְלִיל.", "הַקְשִׁיבִי לַמִּלָּה לְאַט, וְכִתְבִי כׇּל צְלִיל.") },
-  foBegins: { pic: "🔤1️⃣", t: "הַמִּלָּה מַתְחִילָה בְּ־" },
   foMiddle: { src: true, pic: "🔤", t: "בְּאֶמְצַע מִלָּה כּוֹתְבִים" },
   foEnd: { src: true, pic: "🔤🔚", t: "בְּסוֹף מִלָּה כּוֹתְבִים" },
   foLike: { src: true, pic: "👂", t: "נִשְׁמַעַת כְּמוֹ" },

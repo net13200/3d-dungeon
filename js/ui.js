@@ -2,7 +2,6 @@
 import * as store from "./store.js";
 import * as audio from "./audio.js";
 import { setLevel, playLevel } from "./match.js";
-import { PRON } from "./speech.js";
 import { GAME_NAME, ROOMS, CHAMBERS, MAX_LEVEL } from "./config.js";
 import { PUZZLES, mistakeText } from "../puzzles/index.js";
 import { PHRASES, REVIEWED } from "./phrases.js";
@@ -42,9 +41,10 @@ export function setHud(a) {
   act = a || {};
   hud.hidden = !a;
 }
-export const captionsOn = () => store.state.settings.captions || !audio.voiceOn() || !audio.hasHebrewVoice();
-export function caption(pieces) {
-  const list = pieces || [];
+export const captionsOn = () => store.state.settings.captions || !audio.voiceOn() || !audio.canSpeak();
+let last = [];
+export function caption(pieces = last) {
+  const list = (last = pieces || []);
   const pic = list.map((p) => p.pic || "").join("").replace(/❓+/g, "❓");
   const text = list.map((p) => p.show ?? p.text).join(" ");
   $("#live").textContent = text;
@@ -208,9 +208,6 @@ export function parents({ onClose, onChange }) {
       <div class="levels" role="group">
         <button data-sign="0" aria-pressed="${st.sign.auto}"><b>★</b><span>אוטומטי, לפי ההצלחה. עכשיו רמה ${playLevel(st.sign)}</span></button>
         ${["משפטים פשוטים, עם ניקוד", "בלי ניקוד, עם ״לא״", "משפט אחד שמשווה בין דלתות", "שני משפטים שמשווים"].map((d, i) => `<button data-sign="${i + 1}" aria-pressed="${!st.sign.auto && i + 1 === st.sign.level}"><b>${i + 1}</b><span>${d}</span></button>`).join("")}</div></section>`;
-  const voice = audio.hasHebrewVoice()
-    ? `<p>קול עברי: <bdi>${esc(audio.voiceName())}</bdi></p>`
-    : `<p class="warn">לא נמצא קול עברי במכשיר, ולכן ההנחיות מופיעות ככתוב עם ניקוד ותמונה.<br>באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← עברית. אחר כך פותחים את המשחק מחדש.</p>`;
   const left = Object.keys(PHRASES).filter((k) => !PHRASES[k].src && !REVIEWED.has(k)).length;
   open(
     `<div class="card wide"><div class="bar"><h2>אזור הורים</h2><button class="btn" id="close">חזרה למשחק</button></div>
@@ -220,12 +217,10 @@ export function parents({ onClose, onChange }) {
        <div class="seg"><button data-g="m" aria-pressed="${st.child?.gender !== "f"}">בן</button><button data-g="f" aria-pressed="${st.child?.gender === "f"}">בת</button></div></section>
      ${rooms}
      ${signs}
-     <section><h3>קול</h3>${voice}
+     <section><h3>קול</h3>
        <label>מהירות<input id="rate" type="range" min="0.6" max="1.1" step="0.05" value="${st.settings.rate}"/></label>
        <button class="btn ghost" id="try">להשמיע דוגמה</button>
-       <details data-room="pron" ${opened.has("pron") ? "open" : ""}><summary>מילים שהקול טועה בהן</summary>
-         <p class="small">אם מילה לא נשמעת נכון, ״אחרת״ משמיע אפשרות נוספת ושומר אותה.</p>
-         ${PRON.map((p) => `<div class="hear"><b>${p.sample}</b><small data-way="${p.id}">${(st.settings.pron[p.id] || 0) + 1}/${p.ways.length}</small><button class="btn ghost" data-hear="${p.id}">להשמיע</button><button class="btn ghost" data-hear="${p.id}" data-next="1">אחרת</button></div>`).join("")}</details>
+       <p class="small"><a href="listen.html">להאזנה לכל המשפטים ולסימון מה שלא נשמע נכון</a></p>
        <label class="switch"><input type="checkbox" id="caps" ${st.settings.captions ? "checked" : ""}/> להציג תמיד גם כתוביות</label>
        ${left ? `<p class="small">${left} משפטים חדשים עוד לא נבדקו (CONTENT-REVIEW.md).</p>` : ""}</section>
      <section><h3>פתיחה וגיבוי</h3>
@@ -256,19 +251,6 @@ export function parents({ onClose, onChange }) {
         st.sign = { ...setLevel(st.sign, n || st.sign.level), auto: !n };
         saved();
         again();
-      })
-  );
-  $$("[data-hear]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const p = PRON.find((x) => x.id === b.dataset.hear);
-        if (b.dataset.next) {
-          st.settings.pron[p.id] = ((st.settings.pron[p.id] || 0) + 1) % p.ways.length;
-          saved();
-          $(`[data-way="${p.id}"]`).textContent = `${st.settings.pron[p.id] + 1}/${p.ways.length}`;
-        }
-        audio.unlock();
-        audio.say([{ key: "try." + p.id, text: p.sample }]);
       })
   );
   $("#rate").onchange = (e) => ((st.settings.rate = Number(e.target.value)), saved());

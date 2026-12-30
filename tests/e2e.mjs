@@ -4,6 +4,7 @@
  * A room's name (stairs, crystals, forge, bridge, statues): its three chambers;
  * stairs-door is only one of them.
  * dragon: the gate, the bells, waking up and the flight.
+ * voice: the recorded voice really plays, also offline; without it captions appear.
  * turn: turning the phone in the middle of every kind of riddle.
  * LEVEL=4 in front plays a room at that level (normally 2).
  * Needs Playwright (with that browser) and nothing else; serves the folder itself.
@@ -45,6 +46,8 @@ const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: tr
 const page = await ctx.newPage();
 const errors = [];
 const outside = [];
+const unsaid = []; // lines without a recorded clip
+page.on("console", (m) => /^no clip/.test(m.text()) && unsaid.push(m.text()));
 page.on("pageerror", (e) => errors.push(String(e.stack || e)));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 page.on("request", (q) => !/^(http:\/\/localhost|data:|blob:)/.test(q.url()) && outside.push(q.url()));
@@ -137,6 +140,14 @@ async function solveTurned() {
   }
   assert.ok((await key()) !== old || (await G(() => dungeon.engine.viewNow().over)), "solved after turning");
 }
+// All six packs of the voice are on the device.
+async function voiceKept() {
+  for (let i = 0; i < 120; i++) {
+    if ((await G(async () => (await (await caches.open("dragon-dungeon-voice")).keys()).length)) === 6) return;
+    await page.waitForTimeout(500);
+  }
+  throw new Error("the voice did not arrive");
+}
 const tooSmall = () =>
   G(() => {
     const e = dungeon.engine;
@@ -150,7 +161,69 @@ const [roomId, chamberName] = partNo.split("-");
 const steps = [];
 const step = (n) => (steps.push(n), console.log(`  ${engineName} ${dims}: ${n}`));
 try {
-  if (partNo === "1") {
+  if (partNo === "voice") {
+  const real = url + "&aloud";
+  const said = () => G(() => dungeon.audio.spoken.map((x) => x.join(": ")));
+  await page.goto(real);
+  await ready();
+  await page.locator("#splash").click({ timeout: 3000 }).catch(() => {});
+  await page.waitForSelector("#splash", { state: "detached" });
+  await page.fill("#name", "נועם");
+  await page.click("#setup .btn");
+  await page.waitForTimeout(300);
+  await page.click("#play");
+  const from = Date.now();
+  await page.waitForTimeout(1500);
+  assert.ok(await page.locator("#caption").isHidden(), "no captions while the voice speaks");
+  await until(() => dungeon.audio.spoken.length === 1, null, 40000);
+  assert.ok(Date.now() - from > 6000, "the introduction takes its time");
+  await until(() => dungeon.audio.spoken.length === 2, null, 20000);
+  let s = await said();
+  assert.ok(s.every((x) => x.startsWith("clip: ")) && !s.join().includes("נועם"), s.join("; "));
+  step("the voice speaks, and leaves out the name");
+
+  // A new sentence stops the old one, and only the new one is heard to the end.
+  const cut = await G(async () => {
+    const p = (text) => dungeon.audio.say([{ text }]);
+    const a = p("בַּכַּסֶּפֶת יֵשׁ שְׁלוֹשׁ מֵאוֹת עֶשְׂרִים וְחָמֵשׁ.");
+    await new Promise((r) => setTimeout(r, 700));
+    return Promise.all([a, p("נָכוֹן!")]);
+  });
+  assert.deepEqual(cut, [false, true]);
+  step("a new line stops the old one");
+
+  await voiceKept();
+  await G(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForTimeout(1500);
+  if (engineName === "chromium") {
+    await ctx.setOffline(true);
+    await page.reload();
+    await ready();
+    await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });
+    await page.click("#play");
+    await until(() => dungeon.audio.spoken.length === 1, null, 40000);
+    assert.match((await said())[0], /^clip: /);
+    await ctx.setOffline(false);
+    step("it speaks offline too");
+  }
+  // With neither clips nor a voice in the device, the captions appear.
+  await G(async () => {
+    for (const k of await caches.keys()) await caches.delete(k);
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  });
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = (u, ...a) => (String(u).endsWith(".pack") ? Promise.reject(new Error("no network")) : real(u, ...a));
+  });
+  await page.goto(url);
+  await ready();
+  await page.waitForSelector("#splash", { state: "detached", timeout: 15000 });
+  await page.click("#play");
+  await page.waitForFunction(() => !document.querySelector("#caption").hidden, null, { timeout: 15000 });
+  assert.ok((await said()).every((x) => x.startsWith(": ")));
+  await shot("voice-captions");
+  step("captions without any voice");
+  } else if (partNo === "1") {
   // First visit: splash, set-up by a parent, title.
   await page.goto(url);
   await ready();
@@ -429,6 +502,7 @@ try {
   });
   await G(() => navigator.serviceWorker?.ready.then(() => 1)).catch(() => {});
   await page.waitForTimeout(800);
+  await voiceKept();
   if (engineName === "chromium") await ctx.setOffline(true);
   else await new Promise((r) => (server.close(r), server.closeAllConnections())); // WebKit: take the server away
   await page.reload();
@@ -505,6 +579,7 @@ try {
 
   }
   assert.deepEqual(outside, [], "requests to other sites");
+  assert.deepEqual(unsaid, [], "lines without a clip");
   assert.deepEqual(errors.filter((e) => !/WebGL|GPU stall|Failed to load resource|CONTEXT_LOST/i.test(e)), []);
   console.log(`ok ${engineName} ${dims} part ${partNo}`);
 } catch (e) {

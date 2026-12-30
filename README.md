@@ -66,7 +66,10 @@ It has its own four levels, matched separately from the arithmetic (`puzzles/sig
 | `rooms/` | `hub`, `hall` (a room's three doors), `room` (what the puzzle rooms share), one file per room, `keys` (letter stones), `door` (the round doors and their gems), `lair` (dragon and bells), `flight` over the `kingdom` (the land, computed from the one height rule in `land`), `growth` (ivy, seams and rubble of each room, the hoard), `walk` (moving around) |
 | `js/match.js`, `js/session.js` | Difficulty matching; which puzzle is next and what is remembered |
 | `js/store.js` | Saving, repair of old saves, backup |
-| `js/phrases.js` | Everything spoken, one fixed key each; `RECORDINGS` replaces a phrase by a file in `audio/` |
+| `js/phrases.js` | Everything spoken, one fixed key each |
+| `js/voice.js`, `voice/` | The recorded voice: a clip for every line, in six packs; numbers, signs and spelled words are joined from clips |
+| `tools/voice/` | Makes the clips (see "The voice") |
+| `listen.html` | Plays every line, to check the voice by ear |
 | `js/surface.js` | How things look in the light: one shader for stone, wood, metal, skin, crystal, paint and water, with torch light, reflections and a plain version for slow devices. Colours that a riddle asks about must use the kind `paint`, so lamps cannot change them |
 | `js/grow.js`, `js/noise.js` | Shapes that grow from a rule and a seed, with nothing to download: noise, rocks, trees, firs, grass, flowers, ivy, seams in a wall, castle towers |
 | `js/engine.js`, `js/kit.js`, `js/actors.js`, `js/dragon.js`, `js/things.js` | Camera, input, automatic quality; low-poly parts; characters and what they wear; the 28 things of the forge |
@@ -75,6 +78,29 @@ It has its own four levels, matched separately from the arithmetic (`puzzles/sig
 | `sw.js` | Offline. **Raise `CACHE` at every release** |
 
 `js/numbers.js` and `js/splash.js` are copied from Math-kids2, and `js/audio.js` and the column method are adapted from it.
+
+## The voice
+
+Every spoken line is a clip made in advance, so the game sounds the same on every phone and needs no internet after the first visit. The device's own voice speaks only if the clips have not arrived. The child's name is shown but not spoken: it is known only on the device.
+
+The clips come from [BlueTTS](https://github.com/maxmelichov/BlueTTS). Set it up once (Python 3.12+, [uv](https://docs.astral.sh/uv/), ffmpeg, Node):
+
+```sh
+git clone https://github.com/maxmelichov/BlueTTS.git && cd BlueTTS && uv sync --extra hebrew
+uv run python <game>/tools/voice/make_voice.py audition        # one sentence in all 15 voices
+uv run python <game>/tools/voice/build.py                      # after any change of a text
+uv run python <game>/tools/voice/build.py --voice tamar        # another voice
+uv run python <game>/tools/voice/build.py --retake "תַּנִּין"     # a new take of a line
+```
+
+- `lines.mjs` collects every line from the game's data. A test fails when a line has no clip.
+- `sounds.json` says how a word sounds when the voice reads its niqqud wrongly (stress, וָו, צָדִיק). Fix a word there once, and it is right in every line.
+- `voice.json` holds the voice, the speed and the chosen takes.
+- `check.py` lets a speech recogniser listen to all clips and lists what it heard differently. It does not replace listening in `listen.html`.
+
+After a build, raise `CACHE` in `sw.js`.
+
+BlueTTS is under the MIT licence. Its voices are based on speakers of [LibriTTS-R](https://www.openslr.org/141/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `listen.html` credits both.
 
 ## Choices made
 

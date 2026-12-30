@@ -1,6 +1,7 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or phones keep the old version. */
-const CACHE = "dragon-dungeon-v13";
+const CACHE = "dragon-dungeon-v14";
+const VOICE = "dragon-dungeon-voice"; // js/voice.js keeps the voice packs here itself
 const SHELL = [
   "./",
   "index.html",
@@ -41,6 +42,7 @@ const SHELL = [
   "js/surface.js",
   "js/things.js",
   "js/ui.js",
+  "js/voice.js",
   "puzzles/bridge.js",
   "puzzles/chess/engine.js",
   "puzzles/chess/puzzles.js",
@@ -72,6 +74,7 @@ const SHELL = [
   "rooms/statues.js",
   "rooms/vault.js",
   "rooms/walk.js",
+  "voice/clips.json",
   "vendor/three/three.module.min.js",
   "vendor/three/BufferGeometryUtils.js",
   "icons/icon-192.png",
@@ -98,13 +101,13 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VOICE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || e.request.url.endsWith(".pack")) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(
       (hit) =>

@@ -126,15 +126,38 @@ test("the review file is up to date, and every spoken phrase has niqqud in both 
   for (const [, k] of code.matchAll(/speak\("(\w+)"[,)]/g)) assert.ok(PHRASES[k], k);
 });
 
-test("the voice gets the spelling that is said right, also after ה, ו, ל, ב", async () => {
-  const { forVoice, PRON } = await import("../js/speech.js");
+test("the device's voice, if it has to speak, gets the spelling that is said right", async () => {
+  const { forVoice } = await import("../js/speech.js");
   assert.equal(forVoice("וְעַכְשָׁו תּוֹרְךָ"), "ועכשיו תּוֹרְךָ");
   assert.equal(forVoice("הֶחָתוּל"), "החתול");
   assert.equal(forVoice("הָרָץ, לַפָּרָשׁ"), "הָרָץ, לַפָּרָשׁ");
-  assert.equal(forVoice("לַפָּרָשׁ", { knight: 2 }), "לפרש");
   assert.equal(forVoice("חֵית, תָּו, וָו."), "חֵית, תָּב, וָב.");
   assert.equal(forVoice("מִשְׂחָק"), "מִשְׂחָק");
-  for (const p of PRON) p.ways.forEach((w, i) => assert.ok(forVoice(p.sample, { [p.id]: i }).endsWith(w), p.id));
+});
+
+test("every line of the game has a recorded clip", async () => {
+  const { lines } = await import("../tools/voice/lines.mjs");
+  const { find } = await import("../js/voice.js");
+  const { words } = await import("../js/numbers.js");
+  const { letterName, WORDS, SPELLS } = await import("../puzzles/spells.js");
+  const { PUZZLES } = await import("../puzzles/index.js");
+  const { generate } = await import("../puzzles/sign.js");
+  const { packs, clips } = JSON.parse(readFileSync("voice/clips.json", "utf8"));
+  assert.deepEqual(Object.keys(clips).sort(), lines().map((x) => x.key).sort(), "run tools/voice/build.py");
+  const ends = {};
+  for (const [p, at, size] of Object.values(clips)) {
+    assert.ok(size > 1500, "too short");
+    ends[p] = Math.max(ends[p] || 0, at + size);
+  }
+  assert.deepEqual(readdirSync("voice").sort(), ["clips.json", ...Object.values(packs)].sort());
+  for (const [p, f] of Object.entries(packs)) assert.equal(readFileSync("voice/" + f).length, ends[p], f);
+  const has = (t) => assert.ok(find(clips, t), t);
+  // What is put together while playing.
+  for (let n = 0; n < 1000; n++) has(words(n) + ".");
+  assert.deepEqual(find(clips, words(325)), ["שְׁלוֹשׁ מֵאוֹת", "עֶשְׂרִים וְחָמֵשׁ"]);
+  for (const { w } of [...WORDS, ...SPELLS]) has([...w.replace(" ", "")].map(letterName).join(", ") + ".");
+  for (let lv = 1; lv <= 4; lv++) for (let s = 5000; s < 7000; s++) has(generate(lv, s).say), has(PUZZLES.crystals.generate("treasure", lv, s).say);
+  assert.equal(find(clips, "מִלָּה שֶׁאֵינֶנָּה"), null);
 });
 
 test("nothing is spoken without niqqud", async () => {

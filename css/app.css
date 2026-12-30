@@ -218,6 +218,3 @@ legend { padding: 0; margin-bottom: 4px; }
 .levels button span { flex: 1; }
 .levels button bdi { font-weight: 700; max-width: 45%; }
 .levels button[aria-pressed="true"] { background: #5b4a8a; color: #fff; }
-.hear { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.hear b { flex: 1; font-size: 20px; }
-.hear .btn { padding: 8px 14px; }

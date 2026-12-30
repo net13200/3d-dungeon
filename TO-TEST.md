@@ -24,7 +24,9 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 
 ## 0. After your first round of comments
 
-- [ ] **The voice.** In the parents' area, "קול" → "מילים שהקול טועה בהן": play each of the nine words. If one is wrong, "אחרת" plays another spelling and keeps it. If none is right, write down which word.
+- [ ] **The new recorded voice.** Open https://net13200.github.io/3d-dungeon/listen.html (also linked from "קול" in the parents' area) and listen to all the lines. Mark what is wrong with "לא טוב", then "העתקת הרשימה" and send me the list. It remembers where you stopped. A computer compared the clips with the text, but no person has heard them yet.
+- [ ] **Is it the right voice?** Noa speaks now. Any of the 15 voices of the auditions can take its place.
+- [ ] **Numbers over 100** are joined from two clips (three hundred + twenty-five). Do they sound like one number?
 - [ ] **Levels.** In the parents' area every room has "רמת הקושי": a level for each chamber, or automatic.
 - [ ] **The chess pieces** are the ones of Sugi Chess now. Clear enough on your phone?
 - [ ] **The round hall** shows all six doors at once.
@@ -33,7 +35,7 @@ To see one room directly, turn on "לבחור תא חופשי בחדרים (בל
 ## 1. On a real iPhone or iPad (the tests cannot check this)
 
 - [ ] After opening the game online once, close it, switch to flight mode and open it again.
-- [ ] The Hebrew voice speaks, in every room. Without a Hebrew voice, captions appear instead.
+- [ ] The recorded voice speaks, in every room, also in flight mode after one visit of a minute or so with internet. It starts right after the first tap.
 - [ ] Sound and music work, also with the phone taken out of silent mode and after switching apps.
 - [ ] It runs smoothly. The heaviest places are the hub with all six rooms awake, and the flight.
 - [ ] Fingers hit what they aim at, above all on the chessboard and the 27-letter table of the forge.

@@ -1,19 +1,19 @@
-/* Voice, effects and music. Voice handling is adapted from Math-kids2/js/audio.js:
- * every spoken piece is { key, text } with a fixed key; a key in RECORDINGS plays
- * a checked recording, everything else is read by the device's Hebrew voice.
- * All sound is generated here, so nothing is downloaded. */
-import { RECORDINGS } from "./phrases.js";
+/* Voice, effects and music. Every line has a recorded clip (js/voice.js); the
+ * device's own Hebrew voice only speaks when the clips have not arrived.
+ * Effects and music are generated here, so nothing is downloaded for them. */
 import { forVoice } from "./speech.js";
+import { sound } from "./voice.js";
 
-const opt = { rate: 0.85, voice: true, music: true, pron: {} };
+const opt = { rate: 0.85, voice: true, music: true };
 let voice = null;
 let ctx = null;
 let master = null;
-let current = null;
 let token = 0;
 let unlocked = false;
 let reading = 45; // ms per letter when there is no voice
-export const readFast = () => (reading = 4); // for tests
+let fast = false;
+export const readFast = () => ((reading = 4), (fast = true)); // for tests: clips are looked up but not played
+export const spoken = []; // for tests: how each line was said, [clip | device | "", text]
 
 const synth = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
 
@@ -26,31 +26,54 @@ if (synth) {
   pickVoice();
   synth.addEventListener?.("voiceschanged", pickVoice);
 }
-export function hasHebrewVoice() {
-  pickVoice();
-  return !!voice;
+// Could the last line be heard? If not, the captions appear.
+let heard = true;
+let onHeard = null;
+export const canSpeak = () => heard;
+export const whenHeard = (f) => (onHeard = f);
+function setHeard(yes) {
+  if (yes === heard) return;
+  heard = yes;
+  onHeard?.();
 }
-export const voiceName = () => (voice ? voice.name : null);
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function playFile(src) {
+// One player for everything: once a tap has started it, iPhone lets it go on.
+const player = typeof Audio === "undefined" ? null : new Audio();
+let finish = null; // ends the clip that plays now
+let primed = false;
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+
+// Resolves true when the clip has ended or was stopped, false if it could not play.
+function play(blob) {
   return new Promise((resolve) => {
-    const a = new Audio(src);
-    current = a;
-    a.playbackRate = Math.max(0.6, Math.min(1.2, opt.rate / 0.85));
-    const done = () => {
-      if (current === a) current = null;
-      resolve();
+    const url = URL.createObjectURL(blob);
+    const rate = Math.max(0.6, Math.min(1.3, opt.rate / 0.85));
+    const done = (ok) => {
+      if (finish !== done) return;
+      finish = null;
+      clearTimeout(guard);
+      player.onended = player.onerror = null;
+      URL.revokeObjectURL(url);
+      resolve(ok);
     };
-    a.onended = a.onerror = done;
-    a.play().catch(done);
+    // Never let the game hang on a clip that does not report its end.
+    const guard = setTimeout(done, 4000 + blob.size / 5 / rate, true); // 5 bytes a millisecond
+    finish?.(true);
+    finish = done;
+    primed = true;
+    player.onended = () => done(true);
+    player.onerror = () => done(false);
+    player.src = url;
+    player.defaultPlaybackRate = player.playbackRate = rate;
+    player.play().catch(() => done(false));
   });
 }
 
 function speak(text) {
   return new Promise((resolve) => {
-    const u = new SpeechSynthesisUtterance(forVoice(text, opt.pron));
+    const u = new SpeechSynthesisUtterance(forVoice(text));
     u.lang = "he-IL";
     u.voice = voice;
     u.rate = opt.rate;
@@ -72,39 +95,39 @@ export function hush() {
   duck(false);
   token++;
   if (synth) synth.cancel();
-  if (current) {
-    current.pause();
-    current = null;
+  if (finish) {
+    player.pause();
+    finish(true);
   }
 }
 
-// Recorded pieces stay separate; runs of device-voice pieces become one text.
-export function chunks(pieces) {
-  const out = [];
-  for (const p of pieces) {
-    if (!p || !p.text) continue;
-    const file = RECORDINGS[p.key];
-    const last = out[out.length - 1];
-    if (file) out.push({ file });
-    else if (last && last.text != null) last.text += " " + p.text;
-    else out.push({ text: p.text });
-  }
-  return out;
-}
-
-/* Plays the pieces in order. Resolves true when finished, false when something
- * newer was said. With no voice it waits about as long as reading takes. */
+/* Says the pieces as one sentence. Resolves true when finished, false when
+ * something newer was said. With no voice it waits about as long as reading takes. */
 export async function say(pieces) {
   hush();
   const mine = token;
-  if (synth) await pause(60); // Safari drops a speak() that directly follows cancel()
-  duck(true);
-  for (const c of chunks(pieces)) {
+  const texts = pieces.filter((p) => p && p.text && !p.quiet).map((p) => p.text);
+  const text = texts.join(" ");
+  const read = () => pause(400 + text.length * reading);
+  if (!opt.voice) await read();
+  else if (text) {
+    const clip = await sound(texts);
     if (mine !== token) return false;
-    if (!opt.voice) await pause(400 + (c.text || "").length * reading);
-    else if (c.file) await playFile("audio/" + c.file);
-    else if (synth && hasHebrewVoice()) await speak(c.text);
-    else await pause(400 + c.text.length * reading);
+    duck(true);
+    let how = clip && (fast ? (await read(), true) : await play(clip)) ? "clip" : "";
+    if (mine !== token) return false;
+    if (!how) pickVoice();
+    if (!how && voice) {
+      await pause(60); // Safari drops a speak() that directly follows cancel()
+      if (mine !== token) return false;
+      how = "device";
+      setHeard(true);
+      await speak(text);
+    }
+    spoken.push([how, text]);
+    if (spoken.length > 50) spoken.shift();
+    if (mine === token) setHeard(!!how);
+    if (!how) await read();
   }
   if (mine !== token) return false;
   duck(false);
@@ -204,6 +227,10 @@ function schedule() {
 export function unlock() {
   if (!audio()) return;
   if (ctx.state !== "running") ctx.resume();
+  if (!primed && player) {
+    player.src = SILENCE;
+    player.play().then(() => (primed = true), () => {});
+  }
   if (unlocked) return;
   unlocked = true;
   if (synth) {
