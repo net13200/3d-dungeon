@@ -21,7 +21,7 @@ export class Bridge extends Room {
     const g = [...cliff(-1), ...cliff(1)].map((q) => q.translate(0, 0, -3.4));
     const water = part(box(12, 0.1, 5.4), "#1f4a66", [0, -2.2, -3.4]);
     const mush = [[-10.6, 0.4], [10.6, 1.4], [10.2, -8]].flatMap(([x, z]) => [part(cyl(0.12, 0.16, 0.5, 6), "#fff3d0", [x, 0.25, z]), part(ico(0.38, 1), "#ff8fa8", [x, 0.6, z], [0, 0, 0], [1, 0.6, 1])]);
-    this.hall({ back: -9.4, inside: (x, z) => z > -0.7 || z < -6.1, extra: [...g, water, ...mush] });
+    this.hall({ back: -9.4, gap: [-6.1, -0.7], extra: [...g, water, ...mush] });
     this.torch(5.2, 3, -9.2);
     this.board = this.add(sign(4, 1.7, 420, () => {}, { transparent: true }));
     this.board.rotation.x = -0.75;

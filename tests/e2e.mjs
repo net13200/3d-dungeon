@@ -128,6 +128,8 @@ async function solve() {
 }
 async function solveTurned() {
   const old = await key();
+  const count = () => G(() => dungeon.engine.viewNow().session?.index);
+  const before = await count(); // goes up at once; the new riddle comes a moment later
   for (let n = 0; n < 60 && (await key()) === old && !(await G(() => dungeon.engine.viewNow().over)); n++) {
     const id = await G(() => (dungeon.engine.viewNow().busy ? null : dungeon.engine.viewNow().solution()));
     if (id?.length) for (const k of id) {
@@ -139,7 +141,7 @@ async function solveTurned() {
     }
     await page.waitForTimeout(200);
   }
-  assert.ok((await key()) !== old || (await G(() => dungeon.engine.viewNow().over)), "solved after turning");
+  assert.ok((await count()) !== before || (await key()) !== old || (await G(() => dungeon.engine.viewNow().over)), "solved after turning");
 }
 // All six packs of the voice are on the device.
 async function voiceKept() {
@@ -555,7 +557,7 @@ try {
   const lock = await page.locator("#lock").boundingBox();
   await page.mouse.move(lock.x + 28, lock.y + 28);
   await page.mouse.down();
-  await page.waitForTimeout(1500);
+  await page.waitForSelector(".gate", { timeout: 10000 }); // held until it opens: 1.2 s, more on a slow machine
   await page.mouse.up();
   const [m, n] = (await page.textContent(".gate .q")).match(/\d+/g).map(Number);
   for (const c of String(m * n)) await page.click(`[data-k="${c}"]`);

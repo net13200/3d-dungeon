@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { Walk } from "./walk.js";
 import { lights, landscape, tween, ease } from "../js/engine.js";
-import { dressing, moonlight, motes, rug, THEMES, pale, crystal, cone, mesh, glowing, part, block, cyl, ico, tor, floorTiles, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
+import { dressing, moonlight, motes, rug, THEMES, pale, crystal, cone, mesh, glowing, part, block, cyl, ico, tor, roomFloor, wall, torch, plant, star, sign, plate, FONT, CHAMBER_COLORS } from "../js/kit.js";
 import { growth } from "./growth.js";
 import { vaultDoor } from "./door.js";
 import { CHAMBERS } from "../js/config.js";
@@ -51,7 +51,7 @@ export class Hall extends Walk {
     this.free = free;
     this.stone = pale(theme.wall);
     lights(this.scene, { reach: 9 });
-    const s = [...floorTiles(50.4, 21.6, 1.2, theme.floor, () => true, (x, z) => Math.min(1, 0.6 + Math.max(0, z + 10.2) * 0.16) * (1 - 0.4 * Math.min(1, Math.max(0, (Math.abs(x) - 5) / 9)))).map((g) => g.translate(0, 0, 6))];
+    const s = [...roomFloor(id, { w: 50.4, d: 21.6, at: 6, back: -4.2, calm: 3.4 })];
     s.push(...wall(50, 20, theme.wall, 3).map((g) => g.translate(0, 0, -4.2)));
     // Something from the room itself lies in the corners.
     for (const k of [-1, 1]) s.push(...corner(id, k).map((g) => g.translate(k * 5.6, 0, -2.7)));

@@ -9,7 +9,7 @@ import { Table, digits, total, check, nextMove, level, VALUE } from "../puzzles/
 import { Hero, Hatchling } from "../js/actors.js";
 import { figure } from "../js/models.js";
 import { landscape, tween, wait, ease, lights, reduced } from "../js/engine.js";
-import { dressing, moonlight, motes, mesh, glowing, part, merge, halo, box, block, cyl, ico, tor, star, sign, plate, FONT, floorTiles, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
+import { dressing, moonlight, motes, mesh, glowing, part, merge, halo, box, block, cyl, ico, tor, star, sign, plate, FONT, roomFloor, wall, torch, CHAMBER_COLORS, solid } from "../js/kit.js";
 import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
 import { vaultDoor } from "./door.js";
 import { showFocus } from "./walk.js";
@@ -195,8 +195,7 @@ export class Vault {
     const add = (o) => (this.scene.add(o), o);
     this.room = add(new THREE.Group());
     const { stones, panes, beams } = dressing("#6d5a92", -10.4, { pillars: [6.4, 12.6], windows: [9.5] });
-    const dim = (x, z) => Math.min(1, 0.6 + Math.max(0, z + 10.4) * 0.14) * (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 6) / 10)));
-    this.room.add(mesh([floorTiles(34, 26, 1.7, "#6f5f86", () => true, dim), wall(34, 11.2, "#6d5a92", 5).map((g) => g.translate(0, 0, -10.4)), stones], { cast: false }), glowing(panes), moonlight(beams, -10.4));
+    this.room.add(mesh([roomFloor("vault", { w: 34, d: 26, back: -10.4, calm: 5.6 }), wall(34, 11.2, "#6d5a92", 5).map((g) => g.translate(0, 0, -10.4)), stones], { cast: false }), glowing(panes), moonlight(beams, -10.4));
     this.motes = add(motes(34, [0, 0.8, -3, 20, 5, 12], "#ffe2a8", 0.2));
     this.torches = [-4.9, 0.1, 7].map((x) => {
       const t = torch();

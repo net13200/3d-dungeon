@@ -2,6 +2,7 @@
  * coloured per vertex and merged, so a whole room is only a few draw calls. */
 import * as THREE from "three";
 import { lit, KIND } from "./surface.js";
+import { FLOOR } from "./floors.js";
 import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
 
 export const solid = lit({ vertexColors: true });
@@ -306,6 +307,50 @@ export function floorTiles(w, d, size, color, inside = () => true, dim = () => 1
   }
   return l;
 }
+/* The floor of one of the six rooms (js/floors.js), a sheet of w by d round z = at. back:
+ * z of the wall, calm: half the width that stays quiet, gap: [from, to], a canyon across. */
+export function roomFloor(id, { w = 40, d = 34, at = 0, back = -8.6, calm = 4.6, gap = null } = {}) {
+  const [far, near] = [at - d / 2, at + d / 2];
+  const color = new THREE.Color(THEMES[id].floor);
+  const ease = (a, b, v) => ((v = Math.min(1, Math.max(0, (v - a) / (b - a)))), v * v * (3 - 2 * v));
+  return (gap ? [[far, gap[0]], [gap[1], near]] : [[far, near]]).map(([a, b]) => {
+    const g = part(new THREE.PlaneGeometry(w, b - a, 24, Math.max(4, Math.round((b - a) * 0.8))), "#fff", [0, 0.012, (a + b) / 2], [-PI / 2, 0, 0]);
+    const [p, c, k] = [g.attributes.position, g.attributes.color, g.attributes.kind];
+    for (let i = 0; i < p.count; i++) {
+      const [x, z] = [Math.abs(p.getX(i)), p.getZ(i)];
+      // Dark along the wall and out to the sides, and a little darker in front, where nothing happens.
+      const light = Math.min(1, 0.55 + Math.max(0, z - back) * 0.16) * (1 - 0.45 * ease(5, 16, x)) * (1 - 0.22 * ease(3.5, 9, z));
+      c.setXYZ(i, color.r * light, color.g * light, color.b * light);
+      const wet = gap ? 1 - ease(0.2, 1.8, Math.min(Math.abs(z - gap[0]), Math.abs(z - gap[1]))) : 0;
+      k.setX(i, FLOOR[id] + 0.4 * Math.max(ease(calm, calm + 4, x), 1 - ease(back + 0.8, back + 3.4, z), ease(6, 10, z) * 0.5, wet * 0.8));
+    }
+    return g;
+  });
+}
+// A soot mark on the floor, w wide.
+let soot = null;
+export function scorch(w, d) {
+  if (!soot) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d");
+    for (let i = 0; i < 26; i++) {
+      const [a, r] = [hash(i, 1) * PI * 2, hash(i, 2) * 15];
+      const [x, y] = [32 + Math.cos(a) * r, 32 + Math.sin(a) * r];
+      const f = g.createRadialGradient(x, y, 0, x, y, 9 + hash(i, 3) * 7);
+      f.addColorStop(0, "rgba(255,255,255,.22)");
+      f.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = f;
+      g.fillRect(0, 0, 64, 64);
+    }
+    soot = new THREE.MeshBasicMaterial({ color: "#170b0e", transparent: true, opacity: 0.72, depthWrite: false });
+    soot.alphaMap = new THREE.CanvasTexture(c);
+    g.globalCompositeOperation = "destination-over";
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, 64, 64);
+  }
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2).translate(0, 0.025, 0), soot);
+}
 // A wall of cut stones along x, facing +z. It gets darker towards the top.
 export function wall(w, h, color, seed = 0) {
   const l = [part(cube(w, h, 0.3), shade(color, 0.36), [0, h / 2, -0.2], [0, 0, 0], 1, KIND.stone)];
@@ -449,12 +494,12 @@ const beam = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true
 // Cut stone round doors and windows is a little lighter than the wall.
 export const pale = (wall) => shade(wall, 1.3);
 export const THEMES = {
-  vault: { bg: "#1a1430", floor: "#8a7455", wall: "#7b6590", rug: "#b0506a" },
-  stairs: { bg: "#16203c", floor: "#64799e", wall: "#5f77a3", rug: "#4f6fc0" },
+  vault: { bg: "#1a1430", floor: "#6d5a86", wall: "#7b6590", rug: "#b0506a" },
+  stairs: { bg: "#16203c", floor: "#8296bb", wall: "#5f77a3", rug: "#4f6fc0" },
   crystals: { bg: "#1c1238", floor: "#6b5c94", wall: "#5e4a8c", rug: "#8a4fb8" },
-  forge: { bg: "#2a1626", floor: "#8a6a5c", wall: "#7d5560", rug: "#c2603a" },
-  bridge: { bg: "#101c2e", floor: "#56806c", wall: "#456a70", rug: "#3f8a66" },
-  statues: { bg: "#1b1a30", floor: "#6d6a8c", wall: "#77739a", rug: "#6a639c" },
+  forge: { bg: "#2a1626", floor: "#93604f", wall: "#7d5560", rug: "#c2603a" },
+  bridge: { bg: "#101c2e", floor: "#6a8480", wall: "#456a70", rug: "#3f8a66" },
+  statues: { bg: "#1b1a30", floor: "#857d90", wall: "#77739a", rug: "#6a639c" },
 };
 export const CHAMBER_COLORS = { door: "#e39a4f", twist: "#a9c3e8", treasure: "#ffd257" };
 // A woven rug with a golden border.

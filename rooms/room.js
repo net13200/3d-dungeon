@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { growth } from "./growth.js";
 import { Hero, Hatchling } from "../js/actors.js";
 import { tween, wait, ease, lights, reduced, landscape } from "../js/engine.js";
-import { dressing, moonlight, motes, rug, mesh, glowing, part, ico, tor, torch, floorTiles, wall, THEMES, pale, CHAMBER_COLORS } from "../js/kit.js";
+import { dressing, moonlight, motes, rug, mesh, glowing, part, ico, tor, torch, roomFloor, wall, THEMES, pale, CHAMBER_COLORS } from "../js/kit.js";
 import { vaultDoor } from "./door.js";
 import { showFocus } from "./walk.js";
 import { sfx } from "../js/audio.js";
@@ -50,11 +50,9 @@ export class Room {
     return o;
   }
   // Floor and back wall in the room's colours. back: z of the wall.
-  hall({ w = 40, d = 34, back = -8.6, inside, extra = [], pillars, windows } = {}) {
+  hall({ w = 40, d = 34, back = -8.6, gap, extra = [], pillars, windows } = {}) {
     const { stones, panes, beams } = dressing(this.theme.wall, back, { pillars, windows });
-    // Darker along the wall and out to the sides, so the middle draws the eye.
-    const dim = (x, z) => Math.min(1, 0.55 + Math.max(0, z - back) * 0.16) * (1 - 0.45 * Math.min(1, Math.max(0, (Math.abs(x) - 6) / 10)));
-    const g = [...floorTiles(w, d, 1.35, this.theme.floor, inside, dim), ...wall(w, 11.2, this.theme.wall, 5).map((q) => q.translate(0, 0, back)), ...stones, ...extra];
+    const g = [...roomFloor(this.id, { w, d, back, gap }), ...wall(w, 11.2, this.theme.wall, 5).map((q) => q.translate(0, 0, back)), ...stones, ...extra];
     const { parts, shine } = growth(this.id, { w: Math.min(w, 26), back });
     this.add(mesh([...g, ...parts], { cast: false }));
     if (shine) this.add(shine);

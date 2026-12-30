@@ -41,6 +41,7 @@ const SHELL = [
   "js/store.js",
   "js/surface.js",
   "js/outdoors.js",
+  "js/floors.js",
   "js/things.js",
   "js/ui.js",
   "js/voice.js",

@@ -4,6 +4,7 @@
  * are computed here; nothing is downloaded. */
 import * as THREE from "three";
 import * as open from "./outdoors.js";
+import * as floors from "./floors.js";
 
 export const KIND = { clay: 0, metal: 1, wood: 2, stone: 3, soft: 4, gem: 5, glaze: 6, water: 7, paint: 8, land: 9, tiles: 10, leaf: 11 };
 export const LAMPS = 6;
@@ -133,6 +134,8 @@ float gKind;
 float gBump;
 #ifdef OUTSIDE
 ${open.HEAD}
+#else
+${floors.HEAD}
 #endif
 `;
 const COLOR = `
@@ -146,6 +149,8 @@ gBump = 0.0;
 #ifndef LITE
 #ifdef OUTSIDE
 if (gKind < 6.5 && gKind != 0.0 && gKind != 4.0)
+#else
+if (gKind < 8.5)
 #endif
 {
   vec3 a = abs(vSide);
@@ -173,6 +178,8 @@ if (gKind < 6.5 && gKind != 0.0 && gKind != 4.0)
 #endif
 #ifdef OUTSIDE
 ${open.COLOR}
+#else
+${floors.COLOR}
 #endif
 `;
 const ROUGH = `
@@ -187,6 +194,8 @@ else if (gKind == 7.0) roughnessFactor = 0.1;
 else if (gKind == 8.0) roughnessFactor = 0.45;
 #ifdef OUTSIDE
 ${open.ROUGH}
+#else
+${floors.ROUGH}
 #endif
 `;
 const NORMAL = `
@@ -204,6 +213,8 @@ const NORMAL = `
 #endif
 #ifdef OUTSIDE
 ${open.NORMAL}
+#else
+${floors.NORMAL}
 #endif
 `;
 const LIGHT = `

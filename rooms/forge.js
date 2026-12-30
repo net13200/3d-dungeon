@@ -4,7 +4,7 @@ import { Room, v3, PI, FACING } from "./room.js";
 import { Keys } from "./keys.js";
 import { check, find, letterName } from "../puzzles/forge.js";
 import { ALEPHBET, FINALS, nounOf } from "../puzzles/spells.js";
-import { mesh, glowing, part, box, block, cyl, cone, ico, tor, halo, tile, face } from "../js/kit.js";
+import { mesh, glowing, part, box, block, cyl, cone, ico, tor, halo, tile, face, scorch } from "../js/kit.js";
 import { tween, wait, ease } from "../js/engine.js";
 import { say } from "../js/phrases.js";
 import { sfx } from "../js/audio.js";
@@ -27,6 +27,7 @@ export class Forge extends Room {
     this.torch(-1.2, 3, -9.2);
     this.torch(5.2, 3, -9.2);
     this.anvil = this.add(new THREE.Group());
+    this.anvil.add(scorch(6.4, 4.6));
     this.anvil.add(mesh([part(block(2.2, 0.5, 1.1, 0.08), "#7d7893", [0, 1.15, 0]), part(cone(0.4, 1, 5), "#7d7893", [-1.5, 1.2, 0], [0, 0, PI / 2]), part(box(0.9, 0.6, 0.7), "#68637f", [0, 0.7, 0]), part(block(1.7, 0.4, 1, 0.06), "#59546e", [0, 0.22, 0])]));
     this.hammer = new THREE.Group();
     this.hammer.add(mesh([part(cyl(0.11, 0.13, 1.7, 7), "#a5673a", [0, 0, 0], [0, 0, PI / 2]), part(block(0.6, 1, 0.65, 0.06), "#c9c3dc", [-0.85, 0, 0]), part(box(0.64, 0.14, 0.69), "#ffc93c", [-0.85, 0, 0])]));

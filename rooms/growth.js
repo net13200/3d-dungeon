@@ -48,6 +48,11 @@ export function growth(id, { w = 26, h = 7.4, back = 0 } = {}) {
       l.push(...crystal(c).map((g) => g.scale(s, s, s).rotateZ(q(-0.7, 0.7)).rotateX(1.05).translate(x, y, 0.08)));
     }));
     l.push(...pebbles(q, w, "#7a68ac", 14));
+    // Small ones grow out of the floor along the wall.
+    for (let i = 0; i < 9; i++) {
+      const [x, z, s] = [(i % 2 ? 1 : -1) * q(4.4, w / 2 - 1), q(0.4, 1.3), q(0.3, 0.6)];
+      l.push(...crystal(["#d58bff", "#7ab8ff", "#ff9bd0"][i % 3]).map((g) => g.scale(s, s, s).rotateY(q(0, 3)).translate(x, 0, z)));
+    }
   } else if (id === "vault") {
     l = [seam(lines(16, false, { bend: 0.75, fork: 0.22 }), "#ffc93c", { wide: 0.075 }), seam(lines(8, true, { bend: 0.75, fork: 0.2 }), "#ffc93c", { wide: 0.06 }), ...pebbles(q, w, "#8a7aa0", 10)];
     for (let i = 0; i < 26; i++) l.push(part(cyl(0.17, 0.17, 0.05, 6), i % 3 ? "#ffc93c" : "#ffe07a", [(i % 2 ? 1 : -1) * q(4.7, w / 2), 0.06, q(0.4, 1.5)], [q(-0.25, 0.25), 0, q(-0.25, 0.25)], 1, KIND.metal));
