@@ -102,9 +102,21 @@ class Dragon(Sculpt):
         t = sm(0, 0.26, body)[:, None]
         return np.where((near("warm") < body)[:, None], HOT * (1 - t) + GOLD * t, c)
 
+    def hide(self, p, near):
+        """Scales on the back and the sides; the belly, the paws and the face are smooth."""
+        skin, rest = near("skin"), np.minimum(near("deep"), near("belly")); x, y, z = p.T
+        face = (z > 2.5 + 0.9 * np.maximum(0, y - 3.35)) & (y > 2.5)
+        h = np.where((skin < rest) & ~face, SCALES, 0)
+        body = np.minimum(skin, rest)
+        h[near("horn") < np.minimum(body, near("ear"))] = HORN
+        h[(near("warm") < body) | (near("ear") < body - 0.005) | (near("cream") < body)] = 0
+        return h
+
 M = Dragon("dragon", BONES, 11500, step=0.028, low=(-1.5, -0.08, -5.95), high=(1.5, 4.55, 3.75), reach=0.12, unit=2.9)
 for v in VOL: M.add(*v)
 M.info["lidOpen"] = 146
+M.info["spine"] = [[round(float(q), 3) for q in p] for p in [(3.05, 3.3, 0.45), (3.25, 2.6, 0.7)] + [(y, z, r) for _, y, z, r in NECK[2::-1]] + [(1.3, 0.6, 0.95), (1.2, -0.3, 1.1)] + [(y, z, r) for _, y, z, r in TAIL]]
+M.info["round"] = 26
 
 def eyes():
     pupil, white, ringc = rgb("#271a4d"), rgb("#fffaf2"), rgb("#7a3a2a")
@@ -131,7 +143,7 @@ def wings():
             G = a[:, None] * (1 - t[..., None]) + b[:, None] * t[..., None]
             G = wrist + (G - wrist) * (1 - 0.2 * h * i ** 2)[..., None]
             G[..., 1] -= 0.2 * h * np.sin(i * np.pi * 0.8)
-            T = t.ravel(); M.sheet(G, warm(i, t), SOFT, weights(**{f"f{q}": 1 - T, f"f{q + 1}": T}), 0.012)
+            T = t.ravel(); M.sheet(G, warm(i, t), SOFT + WING, weights(**{f"f{q}": 1 - T, f"f{q + 1}": T}), 0.012)
         inner = np.concatenate([wrist + (elbow - wrist) * np.linspace(0, 1, 6)[:, None], elbow + (root - elbow) * np.linspace(0, 1, 6)[1:, None]])
         i, t = grid(11); h = 4 * t * (1 - t); low = tips[2] + (heel - tips[2]) * t11
         low = low + (inner - low) * 0.22 * (4 * t11 * (1 - t11))
@@ -140,7 +152,7 @@ def wings():
         for j in (1, 2, 3): G[:, j] = G[:, j] * j / 4 + (rays[2] + (G[:, 4] - rays[2]) * j / 4) * (1 - j / 4)
         i, t = i.ravel(), t.ravel(); arm = sm(0.4, 0.62, t); out = i * (1 - t)
         f3 = np.maximum((1 - sm(0, 0.45, t)) , out * 0.9) * sm(0, 0.12, i + 0.12 * (t == 0)); inb = i * sm(0.45, 1, t); rest = np.clip(1 - f3 - inb, 0, 1)
-        M.sheet(G, warm(i.reshape(11, 11), t.reshape(11, 11)), SOFT, weights(f2=f3, body=inb * 0.85, wing=rest * arm + inb * 0.15, fore=rest * (1 - arm)), 0.012)
+        M.sheet(G, warm(i.reshape(11, 11), t.reshape(11, 11)), SOFT + WING, weights(f2=f3, body=inb * 0.85, wing=rest * arm + inb * 0.15, fore=rest * (1 - arm)), 0.012)
         up = (0.2, 1, 0.3)
         a = np.concatenate([(root + S(-0.2, -0.12, 0)) + (elbow - root - S(-0.2, -0.12, 0)) * np.linspace(0, 1, 7)[:, None], elbow + (wrist - elbow) * np.linspace(0, 1, 7)[1:, None]])
         v, m, f = tube(a, np.linspace(0.2, 0.11, len(a)), 12, up); x = np.repeat(np.linspace(0, 1, len(a)), 12); x = np.r_[x, 0, 1]

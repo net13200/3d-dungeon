@@ -98,8 +98,10 @@ class Explorer(Sculpt):
         c = np.where(skin[:, None], mix(c, ROSE, 0.45 * (1 - sm(0.02, 0.05, np.linalg.norm(p - A(0, 1.318, 0.385), axis=1)))), c)
         roll = at("map") & (np.abs(x) > 0.235); r = np.hypot(y - 1.115, z + 0.33); c[roll & (np.sin(r * 200) > 0.2)] = rgb("#c9a566")
         return c
-    def kind(self, p, near):
-        return np.full(len(p), SOFT)
+    def hide(self, p, near):
+        g = np.stack([near(k) for k in FLAT], 1).argmin(1)
+        made = {"coat": CLOTH, "scarf": CLOTH, "trouser": CLOTH, "belt": LEATHER, "pack": LEATHER, "flap": LEATHER, "boot": LEATHER, "cuff": LEATHER, "sole": LEATHER}
+        return np.array([made.get(k, 0) for k in FLAT])[g]
 
 M = Explorer("explorer", BONES, 7000, step=0.0092, low=(-0.5, -0.03, -0.54), high=(0.5, 1.85, 0.46), reach=0.03, symmetric=False)
 for v in VOL: M.add(*v)
@@ -138,7 +140,7 @@ def things():
     for k in range(3): np.add.at(n, f[:, k], fn)
     if n[12 * 34 + 5] @ (v[12 * 34 + 5] - A(0, v[12 * 34 + 5, 1], -0.1)) < 0: f, n = f[:, ::-1], -n
     n[np.linalg.norm(n, axis=1) < 1e-12] = (0, 1, 0)
-    M.emit(v, n, col, SOFT, M.one("head", len(v)), f)
+    M.emit(v, n, col, SOFT + LEATHER, M.one("head", len(v)), f)
     # a feather
     a, b, q = A(0.3, 1.66, -0.1), A(0.37, 1.86, -0.17), A(0.33, 2.03, -0.33)
     t = np.linspace(0, 1, 9)[:, None]; mid = a * (1 - t) ** 2 + b * 2 * t * (1 - t) + q * t ** 2; side = A(0.15, 0.55, 0.8) / 0.98
@@ -156,7 +158,7 @@ def cape():
     z = -0.36 - 0.15 * sm(0, 0.14, i) - 0.08 * i + 0.13 * np.abs(u) ** 2.4 + 0.035 * fold
     hem = i > 0.9; col = mix(np.broadcast_to(rgb("#a82a50"), (14 * 21, 3)), rgb("#dd4468"), 0.5 + 0.5 * fold.ravel()); col[hem.ravel()] = GOLD
     w = np.zeros((14 * 21, len(BONES)), np.float32); t = sm(0.25, 0.75, i).ravel(); w[:, M.ID["cape1"]] = t; w[:, M.ID["cape0"]] = 1 - t
-    M.sheet(np.stack([x, y, z], -1).astype(np.float32), col.reshape(14, 21, 3), SOFT, w, 0.006)
+    M.sheet(np.stack([x, y, z], -1).astype(np.float32), col.reshape(14, 21, 3), SOFT + CLOTH, w, 0.006)
 
 if __name__ == "__main__":
     M.body(); face(); things(); cape(); M.save()

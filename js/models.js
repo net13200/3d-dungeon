@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { solid } from "./kit.js";
 import { unpack } from "./unpack.js";
+import { lay } from "./hide.js";
 
 const ready = new Map();
 
@@ -11,7 +12,7 @@ export function read(buffer) {
   const { points, low, size } = f.info;
   const pos = Float32Array.from(f.position, (v, i) => low[i % 3] + (v / 65535) * size[i % 3]);
   const col = Float32Array.from(f.colour, (v) => (v / 255) ** 2);
-  const kind = Float32Array.from(f.kind, (k) => k & 15);
+  const kind = Float32Array.from(f.kind, (k) => (k & 15) + (k >> 5) * 0.05); // the fraction says what covers it, js/hide.js
   const g = new THREE.BufferGeometry();
   const put = (name, a, k, whole = false) => g.setAttribute(name, new THREE.BufferAttribute(a, k, whole));
   g.setIndex(new THREE.BufferAttribute(f.index, 1));
@@ -24,6 +25,8 @@ export function read(buffer) {
   put("kind", kind, 1);
   put("skinIndex", f.bone, 4);
   put("skinWeight", f.weight, 4, true);
+  const wrist = f.info.bones.find(([id]) => id === "tipR" || id === "f0R");
+  if (f.info.spine) g.setAttribute("uv", new THREE.BufferAttribute(lay(g, { ...f.info, wrist: wrist.slice(2) }), 2));
   return { geometry: g, info: f.info, tinted: f.kind.map((k) => k & 16) };
 }
 

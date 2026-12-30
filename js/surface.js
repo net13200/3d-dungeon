@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import * as open from "./outdoors.js";
 import * as floors from "./floors.js";
+import * as hide from "./hide.js";
 
 export const KIND = { clay: 0, metal: 1, wood: 2, stone: 3, soft: 4, gem: 5, glaze: 6, water: 7, paint: 8, land: 9, tiles: 10, leaf: 11 };
 export const LAMPS = 6;
@@ -116,12 +117,14 @@ varying float vKind;
 varying vec3 vSpot;
 varying vec3 vSide;
 varying vec3 vPlace;
+${hide.VERTEX_HEAD}
 `;
 const VERTEX = `
 #include <begin_vertex>
 vKind = kind;
 vSpot = position;
 vSide = normal;
+${hide.VERTEX}
 `;
 // Where a point really is, after its bones have moved it.
 const PLACE = `
@@ -145,6 +148,7 @@ uniform vec4 uMoon, uCalm;
 uniform float uFire;
 float gKind;
 float gBump;
+${hide.HEAD}
 #ifdef OUTSIDE
 ${open.HEAD}
 #else
@@ -189,6 +193,7 @@ if (gKind < 8.5)
   }
 }
 #endif
+${hide.COLOR}
 #ifdef OUTSIDE
 ${open.COLOR}
 #else
@@ -205,6 +210,7 @@ else if (gKind == 5.0) roughnessFactor = 0.14;
 else if (gKind == 6.0) roughnessFactor = 0.72;
 else if (gKind == 7.0) roughnessFactor = 0.1;
 else if (gKind == 8.0) roughnessFactor = 0.45;
+${hide.ROUGH}
 #ifdef OUTSIDE
 ${open.ROUGH}
 #else
@@ -220,7 +226,7 @@ const NORMAL = `
   vec3 r1 = cross(py, normal);
   vec3 r2 = cross(normal, px);
   float det = dot(px, r1) * faceDirection;
-  vec3 slope = sign(det) * (dFdx(gBump) * r1 + dFdy(gBump) * r2);
+  vec3 slope = sign(det) * ((dFdx(gBump) + gLift.x) * r1 + (dFdy(gBump) + gLift.y) * r2);
   normal = normalize(abs(det) * normal - slope);
 }
 #endif
@@ -234,6 +240,7 @@ const LIGHT = `
 #include <aomap_fragment>
 {
   vec3 up = inverseTransformDirection(normal, viewMatrix);
+  vec3 through = vec3(0.0); // light from behind
 #ifndef OUTSIDE
   // Torches: warm pools of light on whatever is near.
   // Paint keeps its colour: a yellow door must never look orange.
@@ -244,6 +251,7 @@ const LIGHT = `
     vec3 d = uLamps[i].xyz - vPlace;
     float q = dot(d, d);
     float face = max(0.0, (dot(up, normalize(d)) + 0.3) / 1.3);
+    through += lamp * uLamps[i].w * max(0.0, -dot(up, normalize(d))) * 0.8 / (1.0 + q * 0.45);
     warm += lamp * uLamps[i].w * face / (1.0 + q * 0.45) * (1.0 - smoothstep(30.0, 90.0, q));
   }
   reflectedLight.directDiffuse += diffuseColor.rgb * warm;
@@ -261,10 +269,16 @@ const LIGHT = `
     float near = uMoon.w / (1.0 + q * 0.012), to = dot(up, w);
     reflectedLight.directDiffuse += uMoonColor * (diffuseColor.rgb * 0.7 + 0.14) * edge * (gKind == 3.0 ? 0.35 : 1.0) * smoothstep(-0.1, 0.7, to) * near * 4.2;
     #ifndef LITE
+    through += uMoonColor * max(0.0, -to) * near * 1.2;
     reflectedLight.directDiffuse += uMoonColor * diffuseColor.rgb * max(0.0, to) * near * 0.6;
     #endif
   }
 #endif
+#ifdef OUTSIDE
+  // Low sun behind a wing, or in the eyes of whoever looks at it.
+  through = uSunColor * (max(0.0, 0.15 - dot(up, uSun)) * 1.2 + 0.45 * pow(max(0.0, dot(normalize(vPlace - cameraPosition), normalize(uSun * vec3(1.0, 0.0, 1.0)))), 3.0));
+#endif
+${hide.GLOW}
   // Little light from the room reaches the foot of a wall or a leg.
   float foot = (1.0 - smoothstep(0.0, 1.3, vPlace.y)) * (1.0 - clamp(up.y, 0.0, 1.0)) * step(-0.4, vPlace.y);
   reflectedLight.indirectDiffuse *= 1.0 - 0.5 * foot;

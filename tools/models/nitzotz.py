@@ -98,9 +98,21 @@ class Nitzotz(Sculpt):
         c = np.where((w < skin)[:, None], HOT * (1 - t) + rgb("#ffbf72") * t, c)
         return c
 
+    def hide(self, p, near):
+        """Scales on the back, the sides and the tail; the belly, the hands and the head are smooth."""
+        skin, x, y, z = near("skin"), *p.T
+        face = y > 0.74; belly = (belly_r(p) < 1.12) & (z > 0)
+        limbs = near("deep") < skin + 0.03; arm = (np.abs(x) > 0.2) & (z > 0.06) & (y > 0.33) & (y < 0.72)
+        h = np.where(~face & ~belly & ~limbs & ~arm, SCALES, 0)
+        h[near("horn") < skin] = HORN
+        h[(near("warm") < skin) | (near("ear") < skin - 0.002) | (near("cream") < skin)] = 0
+        return h
+
 M = Nitzotz("nitzotz", BONES, 9000)
 for v in volumes: M.add(*v)
 M.info["lidOpen"] = LID_OPEN = 150
+M.info["spine"] = [[round(float(q), 3) for q in p] for p in [(1.27, 0.06, 0.2), (0.98, 0.02, 0.35), (0.6, 0, 0.2), (0.36, -0.02, 0.28)] + [(y, z, r) for _, y, z, r in T]]
+M.info["round"] = 24
 ID, one, emit, front, slope = M.ID, M.one, M.emit, M.front, M.slope
 
 def eyes():
@@ -171,8 +183,8 @@ def wings():
             f = [q for x in range(10) for y in range(across - 1) for q in ((x * across + y, (x + 1) * across + y, (x + 1) * across + y + 1), (x * across + y, (x + 1) * across + y + 1, x * across + y + 1))]
             fn = np.cross(v[f[40][1]] - v[f[40][0]], v[f[40][2]] - v[f[40][0]])
             if fn @ N[f[40][0]] < 0: f = [(a, c, b) for a, b, c in f]
-            emit(v + N * 0.004, N, col.reshape(-1, 3), SOFT, W(v), f)
-            emit(v - N * 0.004, -N, col.reshape(-1, 3) * 0.95, SOFT, W(v), [(a, c, b) for a, b, c in f])
+            emit(v + N * 0.004, N, col.reshape(-1, 3), SOFT + WING, W(v), f)
+            emit(v - N * 0.004, -N, col.reshape(-1, 3) * 0.95, SOFT + WING, W(v), [(a, c, b) for a, b, c in f])
         skin(rays[0], rays[1], 0.2, 0.05); skin(rays[1], rays[2], 0.22, 0.05)
         # the panel between the last finger, the arm and the body
         edge = np.stack([tips[2] + (heel - tips[2]) * t for t in np.linspace(0, 1, 11)])
@@ -190,7 +202,7 @@ def wings():
         f = [q for x in range(10) for y in range(10) for q in ((x * 11 + y, (x + 1) * 11 + y, (x + 1) * 11 + y + 1), (x * 11 + y, (x + 1) * 11 + y + 1, x * 11 + y + 1))]
         fn = np.cross(v[f[100][1]] - v[f[100][0]], v[f[100][2]] - v[f[100][0]])
         if fn @ N[f[100][0]] < 0: f = [(a, c, b) for a, b, c in f]
-        emit(v + N * 0.004, N, col, SOFT, W(v), f); emit(v - N * 0.004, -N, col * 0.95, SOFT, W(v), [(a, c, b) for a, b, c in f])
+        emit(v + N * 0.004, N, col, SOFT + WING, W(v), f); emit(v - N * 0.004, -N, col * 0.95, SOFT + WING, W(v), [(a, c, b) for a, b, c in f])
         arm = np.concatenate([bow(root + S(-0.05, -0.04, 0.03), elbow, 0.01, 6), bow(elbow, wrist, 0.012, 6)[1:]])
         v, m, f = tube(arm, np.linspace(0.05, 0.03, len(arm)), 10, (0.3, 0.2, 1)); emit(v, m, VIOLET * 0.92, SOFT, W(v), f)
         for r in rays: v, m, f = tube(r, np.linspace(0.024, 0.007, len(r)), 8, (0.3, 0.2, 1)); emit(v, m, DEEP * 1.05, SOFT, W(v), f)

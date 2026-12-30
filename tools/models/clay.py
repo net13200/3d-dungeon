@@ -13,6 +13,8 @@ import numpy as np
 from skimage.measure import marching_cubes
 
 CLAY, METAL, WOOD, STONE, SOFT, PAINT = 0, 1, 2, 3, 4, 8
+# what covers a SOFT point, added to its kind; js/hide.js draws it. (16 is the dye of the mouse.)
+SCALES, WING, HORN, CLOTH, LEATHER = 32, 64, 96, 128, 160
 A = lambda *v: np.array(v, np.float32)
 rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 linear = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -84,6 +86,7 @@ class Sculpt:
     def carve(self, p, d): return d
     def colour(self, p, near): raise NotImplementedError
     def kind(self, p, near): return np.full(len(p), SOFT)
+    def hide(self, p, near): return np.zeros(len(p), int)
 
     # Names of colour groups that meet in a sharp line, or None for soft borders.
     borders = None
@@ -145,7 +148,7 @@ class Sculpt:
         k = np.exp(-np.maximum(ds - ds.min(1, keepdims=True), 0) / self.reach)
         W = np.zeros((len(p), len(self.bones)), np.float32)
         for i, q in enumerate(self.V): W[:, q[0]] = np.maximum(W[:, q[0]], k[:, i])
-        return np.clip(c, 0, 1), self.kind(p, near), W
+        return np.clip(c, 0, 1), self.kind(p, near) + self.hide(p, near), W
     def shade(self, p, n, strength=0.95, floor=0.42):
         """Soft darkness where shapes meet."""
         o = np.zeros(len(p))
