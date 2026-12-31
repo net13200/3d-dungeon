@@ -1,6 +1,7 @@
 /* What people have built in the kingdom, put together the way it really is: cottages with
  * a stone foot, a timber frame with plaster between the posts, steep roofs and a chimney of
- * stone; and a tower mill with a turning cap, a tail pole and sails of cloth on a lattice.
+ * stone; and a tower mill with a turning cap, a tail pole and sails of cloth on a lattice;
+ * and a fishing boat of planks that lap over each other.
  * Like js/grow.js: the same seed gives the same thing, and everything is a part to merge. */
 import * as THREE from "three";
 import { KIND } from "./surface.js";
@@ -14,6 +15,7 @@ const blend = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k).toArra
 const V = (p) => new THREE.Vector3(...p);
 const TILES = KIND.tiles + 0.4; // laid side by side, not only in rows
 const STRAW = KIND.leaf + 0.4;
+const LYING = KIND.wood + 0.4; // planks laid along, not upright
 
 // A plain block, without the face it stands on. top, foot: colours.
 function block(s, [x, y, z], [w, h, d], c, kind, foot = c) {
@@ -305,4 +307,114 @@ function lathe2(s) {
   // From standing up to lying along z.
   const turn = (l) => l.flatMap((_, i) => (i % 3 ? [] : [l[i], -l[i + 2], l[i + 1]]));
   s.pos.push(...turn(t.pos)), s.nor.push(...turn(t.nor)), s.col.push(...t.col), s.made.push(...t.made);
+}
+
+// ---------- The boat ----------
+/* A small fishing boat, its bow to +z and the water at y = 0. The hull is clinker built: each
+ * plank laps over the one below it. Ribs, floor boards and seats are inside, a rudder hangs on the
+ * stern, and a lug sail, tanned red-brown, hangs from a slanted yard. */
+export function boat({ strake = "#3f7fb5", cloth = "#a84a2c" } = {}) {
+  const s = new Sheet(LYING);
+  const oak = "#a9713f";
+  // Wind the corners so that the face looks the way n points; soft: a normal for each corner.
+  const face = (l, n, c, kind, soft = null) => {
+    const m = V(l[1]).sub(V(l[0])).cross(V(l[2]).sub(V(l[0])));
+    if (m.lengthSq() < 1e-10) m.copy(V(l[2]).sub(V(l[0])).cross(V(l[3]).sub(V(l[0]))));
+    const i = m.dot(V(n)) < 0 ? [3, 2, 1, 0] : [0, 1, 2, 3];
+    const flat = m.multiplyScalar(m.dot(V(n)) < 0 ? -1 : 1).normalize().toArray();
+    const each = Array.isArray(c) && typeof c[0] !== "number" ? i.map((k) => c[k]) : c;
+    s.quad(...i.map((k) => l[k]), soft ? i.map((k) => soft[k]) : flat, each, kind);
+  };
+
+  // u: 0 stern … 1 bow, v: 0 keel … 1 the top edge, which rises towards both ends.
+  const beamAt = (u) => 0.7 * (u > 0.42 ? 1 - ((u - 0.42) / 0.58) ** 2.5 : 1 - 0.36 * ((0.42 - u) / 0.42) ** 2);
+  const top = (u) => 0.44 + 1.25 * Math.max(0, u - 0.4) ** 2 + Math.max(0, 0.4 - u) ** 2;
+  const keel = (u) => -0.32 + 0.3 * u ** 9;
+  const at = (u, v, out = 0) => {
+    const a = (v * PI) / 2;
+    const y = keel(u) + (top(u) - keel(u)) * (1 - Math.cos(a));
+    return [beamAt(u) * Math.sin(a) ** 0.85 + out, y, -1.65 + 3.2 * u + 0.32 * u ** 7 * v];
+  };
+  const side = (p, k) => [p[0] * k, p[1], p[2]];
+  const N = 10;
+  const planks = 5; // what lies deeper is never seen
+  for (const k of [-1, 1])
+    for (let i = 0; i < N; i++) {
+      const [u, w] = [i / N, (i + 1) / N];
+      // At both ends the planks run into the stem and the stern board, so they no longer stand out there.
+      const lap = (q) => 0.022 * Math.min(1, (1 - q) * 5, q * 10);
+      for (let j = 0; j < planks; j++) {
+        const [a, b] = [0.5 + (0.5 * j) / planks, 0.5 + (0.5 * (j + 1)) / planks];
+        const last = j === planks - 1;
+        const c = last ? strake : oak;
+        const [low, high] = [tone(c, 1.4 - (j % 2) * 0.25), tone(c, 0.12)]; // dark where the next plank throws its shade
+        const m = a + (b - a) * 0.45;
+        const e = [at(u, a, lap(u)), at(w, a, lap(w)), at(w, m, lap(w) * 0.55), at(u, m, lap(u) * 0.55), at(u, b), at(w, b)].map((p) => side(p, k));
+        face([e[0], e[1], e[2], e[3]], [k, 0.02, 0], low, LYING);
+        face([e[3], e[2], e[5], e[4]], [k, 0.02, 0], last ? low : [low, low, high, high], LYING);
+        face([at(u, a), at(w, a), at(w, a, lap(w)), at(u, a, lap(u))].map((p) => side(p, k)), [0, -1, 0], tone(oak, 0.35), LYING);
+      }
+      // Inside: the same curve, a hand narrower, and boards to stand on just above the water.
+      const inn = (q, v) => { const p = at(q, v); return [Math.max(0, p[0] - 0.06) * k, p[1], p[2]]; };
+      for (const [a, b] of [[0.45, 0.72], [0.72, 1]]) face([inn(u, a), inn(w, a), inn(w, b), inn(u, b)], [-k, 0.2, 0], [0.45, 0.45, 0.85, 0.85].map((m, x) => tone(oak, a > 0.5 ? m + [0.2, 0.2, 0, 0][x] : m * 0.8)), LYING);
+      const deck = (q) => { const v = (Math.acos(1 - (0.14 - keel(q)) / (top(q) - keel(q))) * 2) / PI; const p = at(q, v); return [p[0] * k, 0.14, p[2]]; };
+      const mid = (q) => [0, 0.14, at(q, 0.6)[2]];
+      face([mid(u), mid(w), deck(w), deck(u)], [0, 1, 0], tone("#8a5f3c", i % 2 ? 0.8 : 0.7), LYING);
+      if (i % 2) face([inn(u, 0.55), inn(u + 0.03, 0.55), inn(u + 0.03, 0.97), inn(u, 0.97)].map((p) => [p[0] - k * 0.035, p[1], p[2]]), [-k, 0.2, 0], tone(oak, 0.95), LYING); // a rib
+    }
+  // The rail, the stem that all planks end in, and the board that closes the stern.
+  for (const k of [-1, 1]) s.tube(Array.from({ length: N + 1 }, (_, i) => side(at(i / N, 1, 0.01), k)), Array(N + 1).fill(0.05), tone(oak, 1.35), 4, LYING);
+  s.tube([[0, -0.34, 1.2], [0, -0.12, 1.55], ...[0.45, 0.75, 1].map((v) => at(1, v)), [0, top(1) + 0.16, 1.9]], [0.06, 0.07, 0.07, 0.07, 0.07, 0.06], tone(oak, 0.75), 4, KIND.wood);
+  const stern = [0.3, 0.55, 0.78, 1].map((v) => at(0, v));
+  for (let j = 0; j < 3; j++) for (const z of [-1, 1]) {
+    const [p, q] = [stern[j], stern[j + 1]];
+    const c = j === 2 && z < 0 ? strake : tone(oak, z < 0 ? 0.85 : 0.65);
+    face([[-p[0], p[1], p[2] + z * 0.02], [p[0], p[1], p[2] + z * 0.02], [q[0], q[1], q[2] + z * 0.02], [-q[0], q[1], q[2] + z * 0.02]], [0, 0, z], c, LYING);
+  }
+  for (const k of [-1, 1]) s.tube([0.5, 0.65, 0.8, 1].map((v) => side(at(0, v), k)), Array(4).fill(0.035), tone(oak, 0.9), 4, KIND.wood); // covers the ends of the planks
+  s.tube([side(at(0, 1), -1), at(0, 1)], [0.045, 0.045], tone(oak, 1.35), 4, LYING);
+  // Seats, two oars laid across them, the rudder and its tiller.
+  for (const u of [0.14, 0.42, 0.66]) {
+    const y = top(u) - 0.17;
+    block(s, [0, y, at(u, 1)[2]], [beamAt(u) * 2 - 0.1, 0.05, 0.27], tone(oak, 1.25), LYING, tone(oak, 0.7));
+  }
+  for (const k of [-1, 1]) {
+    const y = 0.36;
+    s.tube([[k * 0.3, y, 0.95], [k * 0.4, y, -0.95]], [0.03, 0.03], "#d8b27a", 4, LYING);
+    face([[k * 0.4 - 0.075, y + 0.03, -0.9], [k * 0.4 + 0.075, y + 0.03, -0.9], [k * 0.41 + 0.085, y + 0.03, -1.42], [k * 0.41 - 0.085, y + 0.03, -1.42]], [0, 1, 0], "#d8b27a", LYING);
+  }
+  for (const k of [-1, 1]) face([[k * 0.03, -0.35, -1.69], [k * 0.03, -0.35, -1.98], [k * 0.03, 0.3, -1.88], [k * 0.03, 0.68, -1.69]], [k, 0, 0], tone(oak, 0.7), KIND.wood);
+  face([[-0.03, -0.35, -1.98], [0.03, -0.35, -1.98], [0.03, 0.3, -1.88], [-0.03, 0.3, -1.88]], [0, 0, -1], tone(oak, 0.6), KIND.wood);
+  face([[-0.03, 0.3, -1.88], [0.03, 0.3, -1.88], [0.03, 0.68, -1.69], [-0.03, 0.68, -1.69]], [0, 1, -1], tone(oak, 0.9), KIND.wood);
+  s.tube([[0, 0.66, -1.78], [0.1, 0.72, -1.1]], [0.035, 0.025], tone(oak, 1.2), 4, LYING);
+
+  // The mast, a little ahead of the middle, and the sail, let out to one side.
+  const foot = at(0.66, 1)[2];
+  s.tube([[0, 0.14, foot], [0, 1.6, foot], [0, 2.95, foot]], [0.065, 0.06, 0.035], tone(oak, 1.1), 6, KIND.wood);
+  const out = 0.5;
+  // a: how far behind the mast, e: how far the wind pushes it out
+  const sail = (a, y, e = 0) => [Math.sin(out) * a + Math.cos(out) * (e + 0.07), y, foot - Math.cos(out) * a + Math.sin(out) * e];
+  const [tack, front, peak, clew] = [[-0.1, 0.86], [-0.45, 2.2], [1.15, 3.3], [1.75, 0.98]];
+  const M = 7;
+  const mix = (p, q, k) => p + (q - p) * k;
+  const cl = (u, v) => {
+    const g = (i) => mix(mix(tack[i], clew[i], u), mix(front[i], peak[i], u), v);
+    return sail(g(0), g(1) - Math.sin(u * PI) * 0.12 * (1 - v), 0.34 * Math.sin(PI * Math.max(0, u) ** 0.75) * (1 - v * 0.75) * Math.min(1, 0.45 + v * 2));
+  };
+  const nn = (u, v) => V(cl(u + 0.02, v)).sub(V(cl(u - 0.02, v))).cross(V(cl(u, v + 0.02)).sub(V(cl(u, v - 0.02)))).normalize();
+  for (let i = 0; i < M; i++)
+    for (let j = 0; j < M; j++) {
+      const l = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [a / M, b / M]);
+      const c = l.map(([u, v]) => tone(cloth, (i % 2 ? 0.96 : 1.08) * (0.86 + 0.2 * v) * (j === 1 ? 0.88 : 1))); // cloths sewn side by side, and the band where it is reefed
+      for (const k of [-1, 1]) {
+        const n = l.map(([u, v]) => nn(u, v).multiplyScalar(k).toArray());
+        face(l.map(([u, v]) => cl(u, v)), n[0], c, KIND.clay, n);
+      }
+    }
+  const spar = (k) => sail(mix(front[0], peak[0], k), mix(front[1], peak[1], k) + 0.02);
+  s.tube([spar(-0.05), spar(0.5), spar(1.05)], [0.035, 0.05, 0.03], tone(oak, 1.2), 5, LYING);
+  const rope = "#e8d8b0";
+  s.tube([cl(1, 0), [0.35, 0.66, -1.6]], [0.02, 0.02], rope, 3, KIND.clay);
+  s.tube([cl(0, 0), [0, 0.4, foot + 0.12]], [0.02, 0.02], rope, 3, KIND.clay);
+  return s.done();
 }

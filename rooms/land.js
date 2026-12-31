@@ -15,7 +15,8 @@ const PEAKS = [...MOUNTAINS, CASTLE];
 export const LAKES = [[-48, 34, 17], [44, -50, 14], [58, 48, 11]];
 export const VILLAGES = [[24, 14], [-20, 44], [62, 2]];
 export const MILLS = [[34, 24, -0.5], [-34, 52, 0.4]];
-export const roadX = (z) => Math.sin(z * 0.08) * 5;
+// The road winds, but runs straight up to the castle gate (x = 0). js/outdoors.js paints it by the same rule.
+export const roadX = (z) => Math.sin(z * 0.08) * 5 * smooth(-10, 16, z);
 export const riverZ = (x) => 34 + 5 * Math.sin(x * W) + 1.6 * Math.sin(x * W * 3 + 1);
 export const dist = (x, z, a, b) => Math.hypot(wrap(x - a), wrap(z - b));
 // Smooth noise that repeats with the tile; steps: how many bumps across it.

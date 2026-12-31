@@ -7,7 +7,7 @@ import { mesh, merge, glowing, part, cube as box, cyl, cone } from "../js/kit.js
 import { clamp, smooth, seeded } from "../js/noise.js";
 import { T, MOUNTAINS, CASTLE, LAKES, VILLAGES, MILLS, roadX, riverZ, dist, soft, land } from "./land.js";
 import { Sheet, rock, tree, fir, tower } from "../js/grow.js";
-import { cottage, haystack, mill, sails } from "../js/build.js";
+import { boat, cottage, haystack, mill, sails } from "../js/build.js";
 import { shade } from "./shade.js";
 
 const PI = Math.PI;
@@ -79,7 +79,7 @@ export function kingdom() {
       for (const t of cut) if (t.some((v) => v.p[1] < 0.05)) s.tri(t.map((v) => [v.p[0], 0, v.p[2]]), [0, 1, 0], "#4fa6e0", t.map(deep));
     }
   water.forEach((s, i) => s.pos.length && pieces[i].push(s.done()));
-  for (const [x, z] of LAKES) put(x + 3, z, part(cone(1.1, 2.2, 3), "#ffffff", [x + 3, 1.7, z], [0, 0.6, 0], [1, 1, 0.2]), part(box(2.4, 0.5, 1), "#c26a3f", [x + 3, 0.2, z], [0, 0.6, 0]));
+  LAKES.forEach(([x, z], i) => put(x + 3, z, boat([{}, { strake: "#c9553f", cloth: "#e9dcc0" }, { strake: "#4f8f6a", cloth: "#c98a3a" }][i]).rotateY([-1.15, 0.6, 2.2][i]).translate(x + 3, 0, z)));
 
   // ---------- The road, and a bridge of stone where it meets the river ----------
   const over = riverZ(roadX(34));

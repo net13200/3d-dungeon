@@ -173,6 +173,7 @@ if (gKind < 8.5)
   vec3 a = abs(vSide);
   vec2 uv = a.y > a.x && a.y > a.z ? vSpot.xz : (a.x > a.z ? vSpot.zy : vSpot.xy);
   bool wood = gKind == 2.0;
+  if (wood && vKind > 2.2 && a.y < max(a.x, a.z)) uv = uv.yx; // planks that lie: the grain runs along them
   vec2 fine = wood ? uv * vec2(1.6, 0.16) : uv * 0.21;
   vec4 big = texture2D(uNoise, uv * 0.045);
   vec4 grain = texture2D(uNoise, fine);

@@ -27,6 +27,7 @@ vec3 haze(vec2 d) {
 }`;
 
 export const HEAD = `
+float roadX(float z) { return sin(z * 0.08) * 5.0 * smoothstep(-10.0, 16.0, z); } // as in rooms/land.js
 uniform vec3 uSunColor;
 uniform sampler2D uShade;
 uniform vec2 uBridge, uScreen;
@@ -81,7 +82,7 @@ gDent = vec3(0.0);
     float sand = smoothstep(0.78, 0.5, y + n2 * 0.9 + n3 * 0.35);
     c = mix(c, vec3(0.74, 0.55, 0.29) * (1.0 + n3 * 0.6 + n2 * 0.4) * mix(0.55, 1.0, smoothstep(0.05, 0.28, y + n3 * 0.15)), sand);
     // The lane: two ruts, a grassy middle, pebbles, edges that crumble into the grass.
-    float side = vSpot.x - sin(vSpot.z * 0.08) * 5.0, lean = cos(vSpot.z * 0.08) * 0.4;
+    float side = vSpot.x - roadX(vSpot.z), lean = roadX(vSpot.z + 0.5) - roadX(vSpot.z - 0.5);
     float al = abs(side) / sqrt(1.0 + lean * lean);
     if (al < 5.0 && vSpot.z > -18.0) {
       float there = smoothstep(-17.0, -15.0, vSpot.z) * (1.0 - smoothstep(74.0, 82.0, vSpot.z + n2 * 8.0));
