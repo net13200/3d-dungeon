@@ -24,6 +24,7 @@ export function blank() {
     rooms: Object.fromEntries(ROOMS.map((r) => [r.id, newRoom()])),
     sign: newMatch(), // reading the sign in the halls has a level of its own
     finale: { bells: [], cur: {}, awake: false, flights: 0 }, // rooms whose bell rang; the puzzle at each bell
+    hintAt: 0, // when the next hint is ready, see js/hints.js
     log: [], // { r, ch, lv, k, first, shown, kinds, ts }
   };
 }
@@ -35,6 +36,7 @@ export function repair(s) {
   const out = { ...b, ...s, settings: { ...b.settings, ...s.settings } };
   if (!Array.isArray(out.log)) out.log = [];
   if (!Array.isArray(out.items)) out.items = [];
+  if (!Number.isFinite(out.hintAt)) out.hintAt = 0;
   out.finale = { ...b.finale, ...s.finale };
   if (!Array.isArray(out.finale.bells)) out.finale.bells = [];
   if (!out.finale.cur || typeof out.finale.cur !== "object") out.finale.cur = {};

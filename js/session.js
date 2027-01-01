@@ -2,6 +2,7 @@
  * is remembered. Used by every room; knows nothing about 3D. */
 import * as store from "./store.js";
 import { record } from "./match.js";
+import * as hints from "./hints.js";
 import { newSeed } from "./rng.js";
 import { PUZZLES_PER_CHAMBER } from "./config.js";
 
@@ -55,11 +56,13 @@ export class Session {
     store.save();
     return puzzle;
   }
-  // Both a miss and a hint move the help one stage on: 1 look here, 2 first step, 3 whole solution.
+  /* What to show: 1 look here, 2 first step, 3 whole solution. A hint moves one stage on. A miss only
+   * explains the mistake, so guessing is no way around the wait; the third shows the solution. */
   miss(kind) {
     this.cur.misses++;
     if (!this.cur.kinds.includes(kind)) this.cur.kinds.push(kind);
-    return this.hint();
+    store.save();
+    return this.cur.misses >= 3 ? 3 : 1;
   }
   // A mistake worth remembering that is not a miss.
   note(kind) {
@@ -73,6 +76,7 @@ export class Session {
   finish(shown) {
     const { puzzle, misses, help, kinds } = this.cur;
     const first = !shown && misses === 0 && help < 2;
+    if (!shown && !help) hints.sooner();
     const room = this.room;
     // At a level the parent chose, nothing is learned about the level he would play by himself.
     if (!room.fixed[this.ch]) room.match = record(room.match, { first, shown });

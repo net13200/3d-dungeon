@@ -8,6 +8,7 @@ import { piece } from "./phrases.js";
 import { Session, Single } from "./session.js";
 import { ROOMS, CHAMBERS } from "./config.js";
 import { playLevel, record } from "./match.js";
+import * as hints from "./hints.js";
 import { newSeed } from "./rng.js";
 import { Hub } from "../rooms/hub.js";
 import { Hall } from "../rooms/hall.js";
@@ -52,6 +53,20 @@ function dress() {
   wardrobe.clear();
   store.state.items.forEach((x) => wardrobe.add(x));
 }
+
+/* The button of a riddle: a hint when one is ready, else how long it still takes.
+ * view: the room, give: what shows the hint. */
+const timed = (view, give) => ({
+  timed: true,
+  hint: () => {
+    if (!view() || view().busy) return;
+    const min = hints.minutes();
+    if (min) return ui.showWait(), speak("hintIn" + min, "hintTry");
+    give();
+    hints.used();
+    ui.lamp();
+  },
+});
 
 let moving = false;
 async function go(make, hud) {
@@ -115,6 +130,7 @@ async function hall(id, arrived = false) {
   let p = null;
   let help = 0;
   let missed = false;
+  let hinted = false;
   let v = null;
   const here = () => engine.viewNow() === v;
   const put = () => v.riddle((p = newSign()));
@@ -132,6 +148,7 @@ async function hall(id, arrived = false) {
     if (i === p.answer) {
       const first = !missed && help < 2;
       store.state.sign = record(store.state.sign, { first, shown: help >= 3 });
+      if (!hinted) hints.sooner();
       store.log({ r: "sign", ch: "sign", lv: p.lv, k: p.key, first, shown: help >= 3, kinds: [] });
       store.save();
       audio.sfx.right();
@@ -147,7 +164,8 @@ async function hall(id, arrived = false) {
     await v.refuse(i);
     if (!here()) return;
     // A new sign and new doors: guessing takes longer than reading.
-    help = Math.min(3, help + 1);
+    // The door itself is shown only by a hint.
+    help = Math.max(help, Math.min(2, help + 1));
     put();
     v.busy = false;
     v.walk(0, 1.2);
@@ -163,12 +181,7 @@ async function hall(id, arrived = false) {
     () => ({
       home: () => hub(id),
       replay: () => (free ? speak("hubWhere") : assist()),
-      hint: () => {
-        if (free) return speak("hubWhere");
-        if (v?.busy) return;
-        help = Math.min(3, help + 1);
-        assist();
-      },
+      ...(free ? { hint: () => speak("hubWhere") } : timed(() => v, () => ((help = Math.min(3, help + 1)), (hinted = true), assist()))),
     })
   );
   if (v) speak(...(arrived ? [HERE[id]] : []), free ? "hubWhere" : "hallSign");
@@ -194,7 +207,7 @@ async function chamber(id, ch) {
           },
         },
       }),
-    (view) => ({ home: () => hall(id), replay: () => view.replay(), hint: () => view.hint() })
+    (view) => ({ home: () => hall(id), replay: () => view.replay(), ...timed(() => view, () => view.hint()) })
   );
   v?.start();
 }
@@ -228,7 +241,7 @@ async function lair(rang = null) {
 async function bell(id) {
   const v = await go(
     () => new VIEWS[id]({ id, ch: "door", session: new Single(id, "door", PUZZLES[id].generate), speak, met: store.state.met, on: { camera: () => engine.aim(), done: () => lair(id) } }),
-    (view) => ({ home: () => lair(), replay: () => view.replay(), hint: () => view.hint() })
+    (view) => ({ home: () => lair(), replay: () => view.replay(), ...timed(() => view, () => view.hint()) })
   );
   v?.start();
 }

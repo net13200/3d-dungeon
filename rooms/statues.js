@@ -249,7 +249,8 @@ export class Statues extends Room {
   }
 
   // ---------- Help: the riddle's own hint, then the first move, then all of it ----------
-  look() {
+  look(info) {
+    if (info) return this.speak("suRetry");
     const p = this.play.p;
     this.pal.play("point");
     this.speak("suIdea", say("chessHint." + p.id, text(p.id).hint));

@@ -121,7 +121,18 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 #hud button:active { transform: translateY(2px); border-bottom-width: 3px; }
 #b-home { margin-inline-end: auto; }
-#b-hint { color: #d98a14 !important; }
+#b-hint { color: #d98a14 !important; position: relative; }
+/* After a hint the lamp is empty; it fills from below until the next one is ready. */
+#hud #b-hint.wait {
+  color: #a89c86 !important;
+  background: linear-gradient(to top, #ffd983 calc(var(--full) * 100%), #e9e1cf 0);
+}
+#b-hint b { display: none; font: 800 17px/1 "Noto Sans Hebrew", sans-serif; color: #5b4a8a; direction: ltr; }
+#b-hint.count b { display: block; }
+#b-hint.count svg { display: none; }
+#b-hint.ready { animation: ready 0.7s ease-in-out 3; }
+@keyframes ready { 50% { transform: scale(1.14); box-shadow: 0 0 0 9px #ffd98388; } }
+@media (prefers-reduced-motion: reduce) { #b-hint.ready { animation: none; } }
 @media (min-aspect-ratio: 115/100) {
   #hud { flex-direction: column; right: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); }
   #b-home { margin: 0 0 auto; }

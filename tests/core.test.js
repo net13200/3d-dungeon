@@ -203,3 +203,31 @@ test("the land under the flight fits itself on every side, and the dragon stays 
   assert.ok(ground(0, -22.5) + 9 > 27.5, "he flies over the castle's flag");
   for (const [x, , z] of SAILS) assert.ok(land(x, z) > 0.5, "a mill stands on dry land");
 });
+
+test("the next hint takes a few minutes, riddles solved alone bring it closer, and misses are no way around it", async () => {
+  const hints = await import("../js/hints.js");
+  const { state, repair, blank } = await import("../js/store.js");
+  const { HINT_WAIT, HINT_SOONER } = await import("../js/config.js");
+  const { Session } = await import("../js/session.js");
+  const { PHRASES } = await import("../js/phrases.js");
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1000, `${a} is not about ${b}`);
+  assert.equal(hints.left(), 0, "the first hint is ready at once");
+  hints.used();
+  near(hints.left(), HINT_WAIT);
+  for (let m = 1; m <= Math.ceil(HINT_WAIT / 60000); m++) assert.ok(PHRASES["hintIn" + m], `a line for ${m} minutes`);
+  let n = 0;
+  const s = new Session("forge", "twist", (ch, lv) => ({ ch, lv, kind: "x", key: "h" + n++ }));
+  assert.deepEqual([s.miss("a"), s.miss("a"), s.miss("a")], [1, 1, 3]);
+  s.shown();
+  near(hints.left(), HINT_WAIT); // the solution was shown: nothing earned
+  s.solved();
+  near(hints.left(), HINT_WAIT - HINT_SOONER);
+  s.deal();
+  assert.equal(s.hint(), 1);
+  s.solved();
+  near(hints.left(), HINT_WAIT - HINT_SOONER); // with a hint
+  state.hintAt = Date.now() + 1e9; // a changed clock
+  assert.equal(hints.left(), HINT_WAIT);
+  assert.equal(repair({ ...blank(), hintAt: "x" }).hintAt, 0);
+  state.hintAt = 0;
+});

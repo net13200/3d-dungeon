@@ -1,6 +1,7 @@
 // Everything that is not 3D: buttons, captions, title, first set-up and the parents' area.
 import * as store from "./store.js";
 import * as audio from "./audio.js";
+import * as hints from "./hints.js";
 import { setLevel, playLevel } from "./match.js";
 import { GAME_NAME, ROOMS, CHAMBERS, MAX_LEVEL } from "./config.js";
 import { PUZZLES, mistakeText } from "../puzzles/index.js";
@@ -26,7 +27,8 @@ const panel = $("#panel");
 let act = {}; // what the three buttons do now
 
 export function setupHud() {
-  hud.innerHTML = `<button id="b-home" aria-label="הביתה">${ICON.home}</button><button id="b-replay" aria-label="לשמוע שוב">${ICON.replay}</button><button id="b-hint" aria-label="רמז">${ICON.hint}</button>`;
+  hud.innerHTML = `<button id="b-home" aria-label="הביתה">${ICON.home}</button><button id="b-replay" aria-label="לשמוע שוב">${ICON.replay}</button><button id="b-hint" aria-label="רמז">${ICON.hint}<b aria-hidden="true"></b></button>`;
+  setInterval(lamp, 1000);
   $("#b-home").onclick = () => act.home?.();
   $("#b-replay").onclick = () => act.replay?.();
   $("#b-hint").onclick = () => act.hint?.();
@@ -40,6 +42,29 @@ export function setupHud() {
 export function setHud(a) {
   act = a || {};
   hud.hidden = !a;
+  lamp(true);
+}
+// The lamp is empty after a hint and fills up until the next one. fresh: a new screen, so it does not celebrate.
+let showUntil = 0;
+export function lamp(fresh = false) {
+  const b = $("#b-hint");
+  if (!b || document.hidden) return;
+  const ms = act.timed ? hints.left() : 0;
+  const was = b.classList.contains("wait");
+  b.classList.toggle("wait", ms > 0);
+  b.classList.toggle("count", ms > 0 && Date.now() < showUntil);
+  if (ms) {
+    const s = Math.ceil(ms / 1000);
+    b.style.setProperty("--full", hints.full());
+    $("b", b).textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+  b.classList.toggle("ready", !ms && !fresh && (was || b.classList.contains("ready")));
+  b.setAttribute("aria-label", ms ? `רמז, עוד ${hints.minutes() === 1 ? "דקה" : hints.minutes() + " דקות"}` : "רמז");
+}
+// He asked too early: the minutes appear for a moment.
+export function showWait() {
+  showUntil = Date.now() + 5000;
+  lamp();
 }
 export const captionsOn = () => store.state.settings.captions || !audio.voiceOn() || !audio.canSpeak();
 let last = [];

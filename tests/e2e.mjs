@@ -446,7 +446,7 @@ try {
         await page.waitForTimeout(300);
       }
       if (roomId !== "bridge") {
-        await until((k) => dungeon.engine.viewNow().session.cur.help >= k, k);
+        await until((k) => dungeon.engine.viewNow().session.cur.misses >= k, k);
         if (k === 1) await page.waitForTimeout(500), await shot(`${roomId}-${ch}-2`);
       }
     }
@@ -473,10 +473,22 @@ try {
       await settle();
       assert.equal(await key(), now, "the puzzle survives a reload");
       // All three hints by the button, then to the end of the chamber.
+      const help = () => G(() => dungeon.engine.viewNow().session.cur.help);
       for (let k = 1; k <= 2; k++) {
         await page.click("#b-hint");
         await until((k) => dungeon.engine.viewNow().session.cur.help === k, k);
         await settle();
+        // The next one has to wait, and the button says how long.
+        await page.click("#b-hint");
+        await page.waitForSelector("#b-hint.wait.count");
+        assert.match(await page.locator("#b-hint b").innerText(), /^(3:00|2:\d\d)$/);
+        assert.equal(await help(), k, "a hint before its time");
+        if (k === 1) {
+          await shot(`${roomId}-${ch}-wait`);
+          await G(() => (dungeon.store.state.hintAt = Date.now() + 500));
+          await page.waitForSelector("#b-hint.ready:not(.wait)");
+          await settle();
+        }
       }
       await page.waitForTimeout(400);
       await shot(`${roomId}-${ch}-3`);

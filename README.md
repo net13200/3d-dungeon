@@ -109,6 +109,8 @@ BlueTTS is under the MIT licence. Its voices are based on speakers of [LibriTTS-
 - If he sets the right number without touching the treasure, the door opens. Solving it in his head is not a mistake.
 - Too much treasure in the tray only makes the statue sneeze it back. Only a wrong number at the wheel counts as a miss.
 - The first hint does not cost a first try, the second does.
+- After a hint the next one takes 3 minutes (`HINT_WAIT` in `js/config.js`): one saved clock for the whole castle. Every riddle solved without a hint takes a minute off.
+- A wrong answer explains the mistake but never gives the first step, or guessing would be a way around the wait. The third one shows the solution, and a new riddle takes its place.
 - A missed riddle comes back in a later session, not in the same one.
 - The music button also mutes the effects. Both mute buttons are on the title screen, because only home, replay and hint may stay on screen during play.
 - The top addition level of Math-kids2 asks for at least one carry; the vault asks for two, as the design document says.

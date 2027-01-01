@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or phones keep the old version. */
-const CACHE = "dragon-dungeon-v24";
+const CACHE = "dragon-dungeon-v25";
 const VOICE = "dragon-dungeon-voice"; // js/voice.js keeps the voice packs here itself
 const SHELL = [
   "./",
@@ -38,6 +38,7 @@ const SHELL = [
   "js/rng.js",
   "js/session.js",
   "js/splash.js",
+  "js/hints.js",
   "js/store.js",
   "js/surface.js",
   "js/outdoors.js",
