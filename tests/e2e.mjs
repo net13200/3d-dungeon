@@ -300,18 +300,29 @@ try {
   await free();
   step("solved with treasure (tap and drag)");
 
-  // Puzzle 2: three misses. Point, first step, whole solution, then a new riddle.
+  // Puzzle 2: three misses. Twice the mistake is explained, then the whole solution and a new riddle.
+  // The first step comes only from the hint button, and the hints have to wait.
   const old = (await vault()).puzzle;
+  const untouched = (await vault()).floor;
   await dial(1);
   await tap("wheel");
-  await until(() => dungeon.engine.viewNow().session.cur.help === 1);
+  await until(() => dungeon.engine.viewNow().session.cur.misses === 1);
   await free();
   await page.waitForTimeout(500);
   await shot("7-miss1");
   await tap("wheel");
-  await until(() => dungeon.engine.viewNow().session.cur.help === 2);
+  await until(() => dungeon.engine.viewNow().session.cur.misses === 2);
   await free();
-  assert.notDeepEqual((await vault()).floor, null);
+  v = await vault();
+  assert.equal(v.help, 0, "a miss is not a hint");
+  assert.deepEqual(v.floor, untouched, "a miss does not give the first step");
+  for (let k = 1; k <= 2; k++) {
+    await page.click("#b-hint");
+    await until((k) => dungeon.engine.viewNow().session.cur.help === k, k);
+    await free();
+    await G(() => (dungeon.store.state.hintAt = 0));
+  }
+  assert.notDeepEqual((await vault()).floor, untouched, "the second hint is a first step");
   // The helper's step must leave him in the middle of a solvable riddle.
   await tap("wheel");
   await page.waitForTimeout(6000);
@@ -434,7 +445,7 @@ try {
     await solve();
     await until(() => dungeon.engine.viewNow().session?.index === 1, null, 60000);
     step(`${ch}: solved`);
-    // Three misses: look here, first step, whole solution and a new puzzle.
+    // Three misses: twice what was wrong, then the whole solution and a new puzzle.
     await settle();
     const old = await key();
     for (let k = 1; k <= 3; k++) {
